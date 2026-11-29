@@ -4,7 +4,7 @@
 (function () {
   const cfg = window.UMRAH_CONFIG || {};
   const configured = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
-  const CACHE_KEY = "umrah-cache-v1", QUEUE_KEY = "umrah-queue-v1";
+  const CACHE_KEY = "umrah-cache-v1", QUEUE_KEY = "umrah-queue-v1", RESCUE_KEY = "umrah-rescued-v1";
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -99,6 +99,18 @@
       data.forEach(r => { (fresh[r.collection] = fresh[r.collection] || {})[r.id] = r.data; });
       if (data.length < 1000) break; from += 1000;
     }
+    if (!ls.get(RESCUE_KEY, false)) {
+      // Edits made while the server refused writes exist only in this phone's copy. Send them up instead of losing them.
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      let n = 0;
+      Object.entries(store).forEach(([col, docs]) => Object.entries(docs || {}).forEach(([id, data]) => {
+        if (col === "settings") return;
+        const srv = fresh[col] && fresh[col][id];
+        if (!srv || !same(srv, data)) { if (!queue.some(q => q.col === col && q.id === id)) { queue.push({ op: "set", col, id, data }); n++; } }
+      }));
+      ls.set(QUEUE_KEY, queue); ls.set(RESCUE_KEY, true);
+      if (n) setTimeout(flush, 0);
+    }
     Object.keys(store).forEach(k => delete store[k]); Object.assign(store, fresh);
     queue.forEach(applyLocal); // unsent local changes stay visible
     live = true; lastError = ""; persist(); emitAll();
@@ -113,9 +125,12 @@
         if (q.op === "set") res = await sb.from("docs").upsert({ collection: q.col, id: q.id, data: q.data, updated_at: new Date().toISOString() });
         else res = await sb.from("docs").delete().match({ collection: q.col, id: q.id });
         if (res.error) {
-          if (/fetch|network|Failed/i.test(res.error.message || "")) break; // offline: try later
-          lastError = res.error.message; console.error("Write refused", res.error);
+          // Offline, or refused by the server (e.g. a permission problem being fixed): keep it and try again later.
+          lastError = /fetch|network|Failed/i.test(res.error.message || "") ? "" : res.error.message;
+          if (lastError) console.error("Write refused, will retry", res.error);
+          break;
         }
+        lastError = "";
         queue.shift(); ls.set(QUEUE_KEY, queue);
       }
     } finally { flushing = false; }
@@ -123,6 +138,7 @@
   window.addEventListener("online", () => { flush(); fetchAll().catch(() => {}); });
   setInterval(flush, 15000);
   window.umrahSync = () => ({ offline: !navigator.onLine, pending: queue.length, live, error: lastError });
+  window.addEventListener("focus", () => { flush(); if (navigator.onLine) fetchAll().catch(() => {}); });
 
   async function start() {
     await authed;

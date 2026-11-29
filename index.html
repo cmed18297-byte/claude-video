@@ -826,6 +826,7 @@ function syncUI() {
   const dot = document.getElementById("syncDot"), txt = document.getElementById("syncText");
   dot.className = "dot"; const ro = S.readOnly ? " · view only" : "";
   const sy = window.umrahSync ? window.umrahSync() : null;
+  if (sy && sy.error && !sy.offline) { dot.classList.add("local"); txt.textContent = `Server refused changes · ${sy.pending} waiting`; return; }
   if (sy && (sy.offline || sy.pending)) { dot.classList.add("local"); txt.textContent = sy.offline ? `Offline${sy.pending ? " · " + sy.pending + " change" + (sy.pending > 1 ? "s" : "") + " waiting" : " · showing saved data"}` : `Saving ${sy.pending} change${sy.pending > 1 ? "s" : ""}…`; return; }
   if (S.mode === "live") { dot.classList.add("live"); txt.textContent = "Live, shared" + ro; }
   else if (S.mode === "local") { dot.classList.add("local"); txt.textContent = "This device only"; }
