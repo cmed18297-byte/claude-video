@@ -1288,6 +1288,12 @@ const STATUS_LABEL = { kosong: "Not in yet", masuk: "Checked in", keluar: "Check
 function roomLabel(r) { return String(r.bilik || r.slot || "").trim(); }
 function roomMatch(a, r) { const b = String(a.bilik || "").trim(); return a.groupId === r.groupId && b && (b === String(r.bilik || "").trim() || b === String(r.slot || "").trim()); }
 const CITY_OF = { Makkah: "MK", Madinah: "MD", Taif: "TF" };
+/* Dropdown label: code plus full name and start date, e.g. "MH27A · MH 27 NOV 2026 (DAN/OLA) · 27 Nov". */
+function groupLabel(g) { const parts = [g.kod, g.nama && g.nama !== g.kod ? g.nama : "", g.tarikh ? fmtShort(g.tarikh) : ""].filter(Boolean); return parts.join(" · ") + (g.arkib ? " (archived)" : ""); }
+function groupOptions(sel) {
+  return [...S.groups].sort((a, b) => (!!a.arkib - !!b.arkib) || (a.tarikh || "").localeCompare(b.tarikh || "") || (a.kod || "").localeCompare(b.kod || ""))
+    .map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(groupLabel(g))}</option>`).join("");
+}
 function viewBilik() {
   const F = S.roomFilter;
   const hotels = [...new Set(S.rooms.map(r => r.hotel).filter(Boolean))].sort();
@@ -1314,7 +1320,7 @@ function viewBilik() {
   const unassigned = list.filter(r => !r.bilik).length;
   const nPeople = list.reduce((s, r) => s + (r.penghuni ? r.penghuni.split(/[,;]/).filter(x => x.trim()).length : 0), 0);
   const cnt = s => list.filter(r => (r.status || "kosong") === s).length;
-  const gOpts = sel => S.groups.map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(g.kod || g.nama)}</option>`).join("");
+  const gOpts = sel => groupOptions(sel);
   const chev = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>';
   const rows = list.map(r => { const g = gById(r.groupId); const st = r.status || "kosong"; const isOpen = !!S.openR[r.id];
     const nA = openAduan().filter(a => roomMatch(a, r)).length;
@@ -1385,7 +1391,7 @@ function viewAduan() {
   const rank = a => (a.status === "selesai" ? 2 : 0) + (a.keutamaan === "segera" ? 0 : 1);
   list.sort((a, b) => rank(a) - rank(b) || (F.st === "selesai" ? (b.selesaiPada || "").localeCompare(a.selesaiPada || "") : (a.dilapor || "").localeCompare(b.dilapor || "")));
   const cnt = st => S.aduan.filter(a => a.status === st && (!F.g || a.groupId === F.g)).length;
-  const gOpts = sel => S.groups.map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(g.kod || g.nama)}</option>`).join("");
+  const gOpts = sel => groupOptions(sel);
   const roomOpts = [...new Set(S.rooms.filter(r => !P.groupId || r.groupId === P.groupId).map(r => r.bilik))].map(b => `<option value="${esc(b)}">`).join("");
   const cards = list.map(a => {
     const g = gById(a.groupId); const st = a.status || "baru";
