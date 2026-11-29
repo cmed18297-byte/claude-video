@@ -78,6 +78,12 @@
   let queue = ls.get(QUEUE_KEY, []);     // [{ op, col, id, data }]
   const listeners = {};
   let live = false, lastError = "";
+  // Groups deleted on purpose (settings/deleted). Nothing tied to them is re-sent from a phone's old copy.
+  let goneGroups = (store.settings && store.settings.deleted && store.settings.deleted.groups) || [];
+  const isGone = (col, id, data) => goneGroups.length > 0 && (
+    ((col === "groups" || col === "progress") && goneGroups.includes(id)) ||
+    (data && goneGroups.includes(data.groupId)) ||
+    (col === "keretapi" && goneGroups.some(g => id.startsWith(g + "-"))));
   let saveT;
   const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => ls.set(CACHE_KEY, store), 300); };
   function snap(col) {
@@ -99,12 +105,14 @@
       data.forEach(r => { (fresh[r.collection] = fresh[r.collection] || {})[r.id] = r.data; });
       if (data.length < 1000) break; from += 1000;
     }
+    goneGroups = (fresh.settings && fresh.settings.deleted && fresh.settings.deleted.groups) || [];
+    const before = queue.length; queue = queue.filter(q => !isGone(q.col, q.id, q.data)); if (queue.length !== before) ls.set(QUEUE_KEY, queue);
     if (!ls.get(RESCUE_KEY, false)) {
       // Edits made while the server refused writes exist only in this phone's copy. Send them up instead of losing them.
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       let n = 0;
       Object.entries(store).forEach(([col, docs]) => Object.entries(docs || {}).forEach(([id, data]) => {
-        if (col === "settings") return;
+        if (col === "settings" || isGone(col, id, data)) return;
         const srv = fresh[col] && fresh[col][id];
         if (!srv || !same(srv, data)) { if (!queue.some(q => q.col === col && q.id === id)) { queue.push({ op: "set", col, id, data }); n++; } }
       }));
