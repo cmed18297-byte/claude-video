@@ -9,6 +9,10 @@ create table if not exists public.docs (
   primary key (collection, id)
 );
 alter table public.docs replica identity full;
+-- New Supabase projects do not expose tables automatically, so give signed-in staff access explicitly.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+revoke all on public.docs from anon;
 
 -- 2. Only signed-in staff can read or change it.
 alter table public.docs enable row level security;
