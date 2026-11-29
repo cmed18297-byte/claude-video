@@ -749,7 +749,25 @@ const TEMPLATES = {
 function tplOf(g) {
   if (g && Array.isArray(g.jadual) && g.jadual.length) return g.jadual;
   const base = (TEMPLATES[g && g.pakej] || TEMPLATES["MH-MK"]).days;
-  return g && g.transfer === "train" ? applyTrain(base, g) : base;
+  const days = g && g.transfer === "train" ? applyTrain(base, g) : base;
+  return HIDE_MADINAH ? withoutMadinah(days) : days;
+}
+/* This team runs the Makkah side. Madinah ziarah, Raudhah, Madinah hotels and Madinah airport are left out;
+   the bus or train between Makkah and Madinah (either way) stays. */
+const HIDE_MADINAH = true;
+const INTERCITY = /447 km|Haramain|train station|Makkah|Arrive Madinah, (hotel check-in|straight)/i;
+const MADINAH_SIDE = /Arrive Madinah:|Madinah hotel|Madinah airport|Prince Mohammed|Depart Madinah|Late check-out of Madinah/i;
+const _noMd = new WeakMap();
+function withoutMadinah(days) {
+  if (_noMd.has(days)) return _noMd.get(days);
+  let lastCity = "";
+  const out = days.map(d => {
+    const afterMadinah = (d.where === "AIR" || d.where === "KL") && lastCity === "MD"; // flying home from Madinah
+    if (d.where === "MK" || d.where === "MD" || d.where === "TF") lastCity = d.where;
+    const items = afterMadinah ? [] : d.items.filter(it => d.where === "MD" ? (it.k === "train" || INTERCITY.test(it.a)) : !MADINAH_SIDE.test(it.a));
+    return items.length === d.items.length ? d : { ...d, lbl: dayLabel(d), items, madinahOnly: items.length === 0 };
+  });
+  _noMd.set(days, out); return out;
 }
 /* Swap the 447 km bus transfer for the Haramain high-speed train. */
 function applyTrain(days, g) {
@@ -972,6 +990,7 @@ function tentativeText(g, n) {
 function ring(done, total) { const pct = total ? Math.round(done / total * 100) : 0; return `<span class="ring ${done === total && total ? "full" : ""}" style="--p:${pct}" aria-label="${done} of ${total} done"><span>${done === total && total ? "✓" : done + "/" + total}</span></span>`; }
 function dayBlock(g, n, opts = {}) {
   const d = tplOf(g)[n]; const date = addDays(g.tarikh, n); const sent = isSent(g.id, n);
+  if (!d.items.length) return `<article class="dayblock ${opts.past ? "past" : ""}" style="opacity:.75"><div class="dayhead"><div style="min-width:0"><div class="row" style="gap:6px">${opts.showGroup ? `<span class="chip grp">${esc(g.kod || g.nama)}</span>` : ""}<h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div><div class="sub">${fmtD(date)}</div></div></div><div style="font-size:.84rem;color:var(--muted)">${d.where === "MD" ? "In Madinah." : "Flying home from Madinah."} Nothing for the Makkah team today.</div></article>`;
   const sentAt = prog(g.id).sent["d" + n];
   const doneN = d.items.filter((_, i) => isDone(g.id, n, i)).length;
   const hotel = hotelFor(g, d.where); const key = g.id + ":" + n;
@@ -1005,10 +1024,10 @@ function pendingItems(date) {
     const g = gById(a.groupId);
     L.push({ sev: a.keutamaan === "segera" ? "bad" : "warn", t: `${a.keutamaan === "segera" ? "Urgent: " : ""}${a.kategori}${a.bilik ? " · room " + a.bilik : ""}`, s: `${g?.kod || ""} · ${a.keterangan}`.slice(0, 120) + ` · ${AST[a.status || "baru"]} ${ageTxt(a.dilapor)}`, act: "goAduan", go: "Complaints" });
   });
-  [[date, "today"], [tmr, "tomorrow"]].forEach(([d, word]) => S.groups.filter(isActive).forEach(g => { const n = groupDay(g, d); if (n !== null && !isSent(g.id, n)) L.push({ sev: word === "today" ? "bad" : "warn", t: `Schedule for ${word} not sent · ${g.kod || g.nama}`, s: `${dayLabel(tplOf(g)[n])} · ${fmtD(d)}`, act: "goto", d, go: "Open" }); }));
+  [[date, "today"], [tmr, "tomorrow"]].forEach(([d, word]) => S.groups.filter(isActive).forEach(g => { const n = groupDay(g, d); if (n !== null && tplOf(g)[n].items.length && !isSent(g.id, n)) L.push({ sev: word === "today" ? "bad" : "warn", t: `Schedule for ${word} not sent · ${g.kod || g.nama}`, s: `${dayLabel(tplOf(g)[n])} · ${fmtD(d)}`, act: "goto", d, go: "Open" }); }));
   [[date, "Today"], [tmr, "Tomorrow"]].forEach(([d, word]) => appts(d).forEach(j => L.push({ sev: "md", t: `${word} ${j.appt.masa || ""} hospital · ${displayName(j.nama)}`, s: `${gById(j.groupId)?.kod || ""} · ${j.appt.tempat || ""}`, act: "person", pid: j.id, go: "View" })));
   Object.values(S.jemaah).filter(j => j.flags && j.flags.klinik && isActive(gById(j.groupId) || {})).forEach(j => L.push({ sev: "md", t: `Clinic visit · ${displayName(j.nama)}`, s: `${gById(j.groupId)?.kod || ""}${j.nota ? " · " + j.nota : ""}`, act: "person", pid: j.id, go: "View" }));
-  const noNo = {}; S.rooms.forEach(r => { const a = parseEnDate(r.masuk), b = parseEnDate(r.keluar); if (a && b && a <= date && date < b && !r.bilik) { const k = r.groupId + "|" + r.hotel; noNo[k] = (noNo[k] || 0) + 1; } });
+  const noNo = {}; S.rooms.forEach(r => { const a = parseEnDate(r.masuk), b = parseEnDate(r.keluar); if (a && b && a <= date && date < b && !r.bilik && !(HIDE_MADINAH && r.bandar === "Madinah")) { const k = r.groupId + "|" + r.hotel; noNo[k] = (noNo[k] || 0) + 1; } });
   Object.entries(noNo).forEach(([k, n]) => { const [gid, hotel] = k.split("|"); const g = gById(gid); if (g && isActive(g)) L.push({ sev: "warn", t: `${n} room${n > 1 ? "s" : ""} without room no. · ${g.kod}`, s: hotel, act: "roomsNoNo", gid, go: "Rooms" }); });
   return L;
 }
@@ -1061,9 +1080,9 @@ function viewHari() {
   today.forEach(({ g, n }) => { const dd = tplOf(g)[n]; dd.items.forEach((it, i) => events.push({ g, n, i, it, where: dd.where, lbl: dayLabel(dd) })); });
   events.sort((a, b) => (a.it.t || "99").localeCompare(b.it.t || "99") || (a.g.kod || "").localeCompare(b.g.kod || ""));
   const doneCount = events.filter(e => isDone(e.g.id, e.n, e.i)).length;
-  const unsent = today.filter(x => !isSent(x.g.id, x.n));
+  const unsent = today.filter(x => tplOf(x.g)[x.n].items.length && !isSent(x.g.id, x.n));
   const tmr = addDays(date, 1);
-  const unsentTmr = active.filter(g => { const n = groupDay(g, tmr); return n !== null && !isSent(g.id, n); });
+  const unsentTmr = active.filter(g => { const n = groupDay(g, tmr); return n !== null && tplOf(g)[n].items.length && !isSent(g.id, n); });
   const next = !today.length ? active.filter(g => g.tarikh && g.tarikh > date).sort((a, b) => a.tarikh.localeCompare(b.tarikh))[0] : null;
   const isToday = date === todayStr();
 
