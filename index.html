@@ -1200,7 +1200,7 @@ function reportText(date) {
     const op = openAduan().filter(a => a.groupId === g.id).length;
     L.push(`*${g.kod}* · ${dayLabel(d)} · ${city}${g.pax ? " · " + g.pax + " pax" : ""}`);
     L.push(`  Schedule ${isSent(g.id, n) ? "sent ✓" : "NOT sent"} · Activities ${done}/${d.items.length}`);
-    if (rooms.length) L.push(`  Rooms ${rooms.filter(r => r.status === "masuk").length}/${rooms.length} checked in · ${rooms.filter(r => !r.bilik).length} without room no.`);
+    if (rooms.length && rooms.some(r => !r.bilik)) L.push(`  Rooms without room no.: ${rooms.filter(r => !r.bilik).length} of ${rooms.length}`);
     if (op) L.push(`  Open complaints: ${op}`);
   });
   const open = openAduan(); const solvedToday = S.aduan.filter(a => a.status === "selesai" && a.selesaiPada && (() => { const q = mkParts(new Date(a.selesaiPada)); return q.year + "-" + q.month + "-" + q.day === date; })());
@@ -1288,7 +1288,7 @@ function viewGroup() {
         <dt>Itinerary</dt><dd>${esc(pkgName(g))}</dd>
         <dt>Transfer</dt><dd>${g.transfer === "train" ? `<span class="chip md">Haramain train</span> ${g.trainDep ? "dep " + esc(g.trainDep) : "time not set"}${g.trainArr ? " → " + esc(g.trainArr) : ""}${g.trainNo ? " · " + esc(g.trainNo) : ""}` : "Bus (447 km)"}</dd>
         <dt>Dates</dt><dd class="mono">${g.tarikh ? fmtShort(g.tarikh) + " – " + fmtShort(addDays(g.tarikh, T.length - 1)) : "—"}</dd>
-        <dt>Pilgrims</dt><dd>${esc(g.pax || "—")} pax · ${rooms.length} rooms (${inR} checked in)</dd>
+        <dt>Pilgrims</dt><dd>${esc(g.pax || "—")} pax · ${rooms.length} rooms</dd>
         <dt>Complaints</dt><dd>${open.length ? `<span class="chip ${open.some(a => a.keutamaan === "segera") ? "bad" : "warn"}">${open.length} open</span>` : '<span class="chip ok">None open</span>'}</dd>
         ${g.hotelTaif ? `<dt>Taif</dt><dd>${esc(g.hotelTaif)}</dd>` : ""}
         <dt>Makkah</dt><dd>${esc(g.hotelMakkah || "—")}</dd>
@@ -1344,7 +1344,6 @@ function viewBilik() {
   const QF = {
     m: [["Full board", "Full board", "ok"], ["Breakfast only", "Breakfast only", "warn"]],
     f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
-    s: [["kosong", "Not in yet", ""], ["masuk", "Checked in", "ok"], ["keluar", "Checked out", "md"]],
     n: [["1", "No room no.", "warn"]],
   };
   const test = { m: (r, v) => mealOf(r).some(([, l]) => l === v), f: (r, v) => kindsOf.get(r.id)?.has(v), s: (r, v) => (r.status || "kosong") === v, n: r => !r.bilik };
@@ -1375,7 +1374,7 @@ function viewBilik() {
             <span class="t2">${board ? `<span class="chip ${board[0]}">${board[1]}</span>` : ""}<span>${esc(r.jenis || "")} · ${names.length} pax</span>${nA ? `<span class="chip bad">${nA} complaint${nA > 1 ? "s" : ""}</span>` : ""}</span></span>
           <span class="rchev">${chev}</span>
         </button>
-        <button class="status-btn ${st} ${S.pop === "room:" + r.id ? "pop" : ""}" data-act="cycle" data-id="${r.id}" ${S.readOnly ? "disabled" : ""}>${STATUS_LABEL[st]}</button>
+
       </div>
       <div class="rnames">${ppl.map(nameBtn).join("")}</div>
       ${isOpen ? `<div class="rbody">
