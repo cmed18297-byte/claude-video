@@ -1328,6 +1328,29 @@ Jika jemaah lambat, tidak ikut @ jika jemaah mengalami kesulitan, sila maklum da
 3.
 4.
 5.` });
+DEFAULT_DRAFTS.push({ key: "taneem", name: "Ziarah & miqat Tan'eem", match: "Tan.eem", text: `Assalamualaikum Duyufurrahman & Duyufurrasul 
+
+AKTIVITI {bahagian_besar} ESOK
+
+Tarikh : {tarikh_bulan} / {hari_besar}
+
+ZIARAH 
+MIQAT 
+TANEEM
+
+# InsyaAllah jemaah boleh terus berkumpul di hadapan Hotel Olayan Ajyad *OLA*
+
+Masa berkumpul : {masa}⏰
+
+*LOKASI ZIARAH *
+
+*TANEEM 
+
+***Jemaah lelaki yang ingin menunaikan ibadah umrah esok boleh pakai ihram dibahagian bawah terlebih dahulu dan bawa bersama kain ihram bahagian atas.
+
+ ***Mohon jemaah boleh tepati masa yang diberikan kerana bas tidak boleh parking lama, dikhuatiri dihalau oleh polis. Sekiranya jemaah lambat mahupun tidak turut serta ataupun mengalami kesulitan, sila maklum di dalam group ini.
+
+Moga dalam makluman semua, insyaAllah` });
 DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", match: "First umrah", send: "same", text: `Assalamualaikum
 
 InsyaAllah petang ini selepas asar akan diadakan postmortem umrah.
@@ -1366,7 +1389,8 @@ function fillDraft(dr, g, date, it, where) {
   const kumpul = minusMin(it && it.t, 15);
   const v = { tarikh: date.slice(8, 10) + "." + date.slice(5, 7) + "." + date.slice(0, 4), hari: HARI_MY[parseD(date).getUTCDay()], hotel, hotel_pendek: hotel.split(" ")[0] || hotel,
     tarikh_pendek: date.slice(8, 10) + "/" + date.slice(5, 7) + "/" + date.slice(2, 4), hari_kecil: HARI_MY[parseD(date).getUTCDay()].toLowerCase(),
-    masa: it && it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", bahagian: bahagian(it && it.t),
+    masa: it && it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", bahagian: bahagian(it && it.t), bahagian_besar: bahagian(it && it.t).toUpperCase(), hari_besar: HARI_MY[parseD(date).getUTCDay()].toUpperCase(),
+    tarikh_bulan: date.slice(8, 10) + " " + ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][+date.slice(5, 7) - 1] + " " + date.slice(0, 4),
     tarikh_panjang: +date.slice(8, 10) + " " + ["January","February","March","April","May","June","July","August","September","October","November","December"][+date.slice(5, 7) - 1] + " " + date.slice(0, 4), group: g.nama || g.kod || "" };
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
