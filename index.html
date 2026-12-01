@@ -1082,7 +1082,7 @@ function dayBlock(g, n, opts = {}) {
   if (!d.items.length) return `<article class="dayblock ${opts.past ? "past" : ""}" style="opacity:.75"><div class="dayhead"><div style="min-width:0"><div class="row" style="gap:6px">${opts.showGroup ? `<span class="chip grp">${esc(g.kod || g.nama)}</span>` : ""}<h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div><div class="sub">${fmtD(date)}</div></div></div><div style="font-size:.84rem;color:var(--muted)">${esc(d.hiddenWhy || "")} Nothing for the Makkah team today.</div></article>`;
   const sentAt = prog(g.id).sent["d" + n];
   const doneN = d.items.filter((_, i) => isDone(g.id, n, i)).length;
-  const hotel = hotelFor(g, d.where); const key = g.id + ":" + n;
+  const hotel = hotelFor(g, d.where); const key = g.id + ":" + n; const msgs = groupMsgs(g, n);
   const items = d.items.map((it, i) => { const dn = isDone(g.id, n, i); const tr = trTxt(it, g);
     return `<div class="cl-item ${dn ? "done" : ""}"><button class="tick sm ${S.pop === STATE_KEY(g.id, n, i) ? "pop" : ""}" aria-pressed="${dn}" aria-label="Mark done: ${esc(it.a)}" data-act="tick" data-g="${g.id}" data-n="${n}" data-i="${i}" ${S.readOnly ? "disabled" : ""}>✓</button>
       <div class="time ${it.t ? "" : "none"}">${it.t || "—"}</div>
@@ -1094,9 +1094,9 @@ function dayBlock(g, n, opts = {}) {
       ${ring(doneN, d.items.length)}</div>
     <div class="sentrow">
       <button class="sentbtn ${S.pop === "sent:" + key ? "pop" : ""}" aria-pressed="${sent}" data-act="sentAll" data-g="${g.id}" data-n="${n}" ${S.readOnly ? "disabled" : ""}>${sent ? IC.check + "Sent & ticked · " + esc(fmtTs(sentAt)) : IC.send + "Schedule not sent yet"}</button>
-      <button class="btn small ghost" data-act="copyTent" data-g="${g.id}" data-n="${n}">Copy WhatsApp text</button>
+      ${msgs.map((m, j) => `<button class="btn small ghost" data-act="copyTent" data-g="${g.id}" data-n="${n}" data-j="${j}">${IC.copy || ""}Copy WhatsApp · ${esc(m.dr.name)}</button>`).join("")}
     </div>
-    ${S.copyOpen === key ? `<textarea class="copybox" id="copy-${g.id}-${n}" readonly aria-label="Schedule text">${esc(tentativeText(g, n))}</textarea>` : ""}
+    ${S.copyOpen && S.copyOpen.startsWith(key + ":") && msgs[+S.copyOpen.split(":").pop()] ? `<textarea class="copybox" id="copy-${g.id}-${n}" readonly aria-label="Message text">${esc(msgs[+S.copyOpen.split(":").pop()].text)}</textarea>` : ""}
     <div class="cl">${items}</div>
   </article>`;
 }
@@ -1355,6 +1355,12 @@ function messagesFor(date, mode = "tomorrow") {
     });
   });
   return { out, missing };
+}
+
+// Drafted messages for this group's day: the reminder sent the day before for this day's events, plus anything sent on the day itself.
+function groupMsgs(g, n) {
+  const date = addDays(g.tarikh, n);
+  return [...messagesFor(date, "tomorrow").out, ...messagesFor(date, "same").out].filter(m => m.g.id === g.id && m.n === n);
 }
 
 function reportText(date) {
@@ -1861,15 +1867,10 @@ function renderSheet(force) {
         <textarea class="copybox" id="msg-${i}" style="min-height:180px" aria-label="Message for ${esc(m.g.kod || "")}">${esc(m.text)}</textarea>
         <div class="row"><button class="btn small primary" data-act="copyMsg" data-i="${i}">Copy</button><a class="btn small" href="https://wa.me/?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener">WhatsApp</a>
           <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-k="${m.sentKey}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; }).join("");
-    const txt = reportText(S.date);
-    const tg = "https://t.me/share/url?url=" + encodeURIComponent(location.origin + location.pathname) + "&text=" + encodeURIComponent(txt);
     el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages</h2><div style="font-size:.78rem;color:var(--muted)">${today.out.length ? today.out.length + " to send today · " : ""}${outT.length} for ${fmtD(tmr)}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
       ${cards || `<div class="notice">No messages to send for today or ${fmtShort(tmr)}.</div>`}
       ${missing.length ? `<div class="notice" style="font-size:.8rem"><b>No draft yet for:</b> ${missing.map(x => esc((x.g.kod || "") + " · " + (x.it.t ? x.it.t + " " : "") + x.it.a)).join("; ")}</div>` : ""}
-      <details class="sumrep"><summary>Summary report for the team (Telegram)</summary>
-      <textarea class="copybox" id="reportBox" readonly style="min-height:300px">${esc(txt)}</textarea>
-      <div class="row"><a class="btn primary tgbtn" href="${esc(tg)}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/><path d="M10 13L21 3"/></svg>Send to Telegram</a><button class="btn" data-act="copyReport">Copy text</button></div>
-      <div class="notice" style="font-size:.8rem">Opens Telegram with the report filled in. Pick the chat you share with your partner and tap Send.</div></details></div></div>`;
+</div></div>`;
     el.dataset.key = key;
   }
 }
@@ -1976,9 +1977,9 @@ document.addEventListener("click", async e => {
     if (sent[k]) toast("Marked as sent");
   }
   else if (act === "copyTent") {
-    const g = gById(b.dataset.g); if (!g) return; const txt = tentativeText(g, +b.dataset.n);
-    try { await navigator.clipboard.writeText(txt); toast("Copied. Paste it in WhatsApp, then tap “Schedule not sent yet”."); }
-    catch (err) { S.copyOpen = g.id + ":" + b.dataset.n; render(); const ta = document.getElementById("copy-" + g.id + "-" + b.dataset.n); if (ta) { ta.focus(); ta.select(); } toast("Long-press the text to copy it"); }
+    const g = gById(b.dataset.g); if (!g) return; const m = groupMsgs(g, +b.dataset.n)[+b.dataset.j || 0]; if (!m) return; const txt = m.text;
+    try { await navigator.clipboard.writeText(txt); toast("Copied “" + m.dr.name + "”. Paste it in WhatsApp."); }
+    catch (err) { S.copyOpen = g.id + ":" + b.dataset.n + ":" + (+b.dataset.j || 0); render(); const ta = document.getElementById("copy-" + g.id + "-" + b.dataset.n); if (ta) { ta.focus(); ta.select(); } toast("Long-press the text to copy it"); }
   }
   else if (act === "hariMode") { S.hariMode = b.dataset.m; S.lastView = null; try { localStorage.setItem("umrah-ops-harimode", S.hariMode); } catch (e) {} render(); }
   else if (act === "rToggle") { S.just = b.dataset.id; S.openR[b.dataset.id] = !S.openR[b.dataset.id]; render(); if (S.openR[b.dataset.id]) setTimeout(() => { const el = document.getElementById("rn-" + b.dataset.id); if (el && !el.value) el.focus(); }, 50); }
