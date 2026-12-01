@@ -1070,8 +1070,7 @@ function pendingItems(date) {
   [[date, "today"], [tmr, "tomorrow"]].forEach(([d, word]) => S.groups.filter(isActive).forEach(g => { const n = groupDay(g, d); if (n !== null && tplOf(g)[n].items.length && !isSent(g.id, n)) L.push({ sev: word === "today" ? "bad" : "warn", t: `Schedule for ${word} not sent · ${g.kod || g.nama}`, s: `${dayLabel(tplOf(g)[n])} · ${fmtD(d)}`, act: "goto", d, go: "Open" }); }));
   [[date, "Today"], [tmr, "Tomorrow"]].forEach(([d, word]) => appts(d).forEach(j => L.push({ sev: "md", t: `${word} ${j.appt.masa || ""} hospital · ${displayName(j.nama)}`, s: `${gById(j.groupId)?.kod || ""} · ${j.appt.tempat || ""}`, act: "person", pid: j.id, go: "View" })));
   Object.values(S.jemaah).filter(j => j.flags && j.flags.klinik && isActive(gById(j.groupId) || {})).forEach(j => L.push({ sev: "md", t: `Clinic visit · ${displayName(j.nama)}`, s: `${gById(j.groupId)?.kod || ""}${j.nota ? " · " + j.nota : ""}`, act: "person", pid: j.id, go: "View" }));
-  const noNo = {}; S.rooms.forEach(r => { const a = parseEnDate(r.masuk), b = parseEnDate(r.keluar); if (a && b && a <= date && date < b && !r.bilik && !(HIDE_MADINAH && r.bandar === "Madinah")) { const k = r.groupId + "|" + r.hotel; noNo[k] = (noNo[k] || 0) + 1; } });
-  Object.entries(noNo).forEach(([k, n]) => { const [gid, hotel] = k.split("|"); const g = gById(gid); if (g && isActive(g)) L.push({ sev: "warn", t: `${n} room${n > 1 ? "s" : ""} without room no. · ${g.kod}`, s: hotel, act: "roomsNoNo", gid, go: "Rooms" }); });
+  // Room numbers are only given at the hotel, so missing ones are not an issue.
   return L;
 }
 function progList(date) {
@@ -1200,7 +1199,6 @@ function reportText(date) {
     const op = openAduan().filter(a => a.groupId === g.id).length;
     L.push(`*${g.kod}* · ${dayLabel(d)} · ${city}${g.pax ? " · " + g.pax + " pax" : ""}`);
     L.push(`  Schedule ${isSent(g.id, n) ? "sent ✓" : "NOT sent"} · Activities ${done}/${d.items.length}`);
-    if (rooms.length && rooms.some(r => !r.bilik)) L.push(`  Rooms without room no.: ${rooms.filter(r => !r.bilik).length} of ${rooms.length}`);
     if (op) L.push(`  Open complaints: ${op}`);
   });
   const open = openAduan(); const solvedToday = S.aduan.filter(a => a.status === "selesai" && a.selesaiPada && (() => { const q = mkParts(new Date(a.selesaiPada)); return q.year + "-" + q.month + "-" + q.day === date; })());
@@ -1344,7 +1342,7 @@ function viewBilik() {
   const QF = {
     m: [["Full board", "Full board", "ok"], ["Breakfast only", "Breakfast only", "warn"]],
     f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
-    n: [["1", "No room no.", "warn"]],
+    n: [["1", "No room no. yet", ""]],
   };
   const test = { m: (r, v) => mealOf(r).some(([, l]) => l === v), f: (r, v) => kindsOf.get(r.id)?.has(v), s: (r, v) => (r.status || "kosong") === v, n: r => !r.bilik };
   const passes = (r, skip) => Object.keys(QF).every(k => k === skip || !F[k] || test[k](r, F[k]));
