@@ -393,6 +393,16 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .pitem .tt { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; } .pitem .ss { font-size: .76rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
 .pitem .go { font-size: .76rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .prog { display: flex; flex-direction: column; gap: 10px; }
+.sechead { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; }
+.sechead:focus-visible, .hghead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.sechead[aria-expanded="true"] .rchev, .hghead[aria-expanded="true"] .rchev, .pendhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
+.rchev { transition: transform .3s var(--ease); display: grid; place-items: center; color: var(--muted); }
+.hgroups { display: flex; flex-direction: column; gap: 8px; }
+.hgroup { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+.hghead { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; }
+.hgname { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hgsub { font-size: .74rem; color: var(--muted); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.hgbody { border-top: 1px solid var(--line); }
 .prog .dayhd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .prog .dayhd h2 span { font-family: var(--f-body); font-size: .85rem; font-weight: 500; color: var(--muted); margin-left: 6px; }
 .pg { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: start; }
@@ -1073,13 +1083,34 @@ function pendingItems(date) {
   // Room numbers are only given at the hotel, so missing ones are not an issue.
   return L;
 }
+const CHEV = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>';
+/* Home sections and groups remember open/closed per phone. */
+function homeOpen(key, def = true) { const v = (S.homeUi || {})[key]; return v === undefined ? def : v; }
+function setHomeOpen(key, val) { S.homeUi = { ...(S.homeUi || {}), [key]: val }; try { localStorage.setItem("umrah-home-ui", JSON.stringify(S.homeUi)); } catch (e) {} }
 function progList(date) {
   const ev = dayEvents(date);
   if (!ev.length) return `<div class="timeline"><div class="empty" style="padding:20px">${IC.star}<div>No group programme on ${fmtShort(date)}.</div></div></div>`;
-  return `<div class="timeline">${ev.map(e => { const done = isDone(e.g.id, e.n, e.i); const tr = trTxt(e.it, e.g); const hotel = hotelFor(e.g, e.where);
-    return `<div class="pg ${done ? "done" : ""}"><div class="time ${e.it.t ? "" : "none"}">${e.it.t || "All day"}</div>
-      <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div><div class="ev-meta"><span class="chip grp">${esc(e.g.kod || e.g.nama)}</span>${whereChip(e.where)}${kindChip(e.it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}${e.g.pax ? `<span>· ${esc(e.g.pax)} pax</span>` : ""}${hotel && e.it.k === "in" ? `<span>· ${esc(hotel)}</span>` : ""}</div></div>
-      <span class="st" aria-label="${done ? "Done" : "Not done"}">✓</span></div>`; }).join("")}</div>`;
+  const byGroup = new Map(); ev.forEach(e => { if (!byGroup.has(e.g.id)) byGroup.set(e.g.id, []); byGroup.get(e.g.id).push(e); });
+  return `<div class="hgroups">${[...byGroup.values()].map(list => {
+    const g = list[0].g; const key = "g:" + date + ":" + g.id; const open = homeOpen(key);
+    const done = list.filter(e => isDone(e.g.id, e.n, e.i)).length; const next = list.find(e => !isDone(e.g.id, e.n, e.i));
+    return `<div class="hgroup">
+      <button class="hghead" data-act="homeToggle" data-k="${esc(key)}" aria-expanded="${open}">
+        <span style="min-width:0;display:flex;flex-direction:column;gap:3px">
+          <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
+          <span class="hgsub">${esc(list[0].lbl)} · ${whereChip(list[0].where)} · ${done}/${list.length} done${!open && next ? ` · next: ${esc((next.it.t ? next.it.t + " " : "") + next.it.a)}` : ""}</span>
+        </span>
+        <span class="row" style="gap:8px;flex-wrap:nowrap">${ring(done, list.length)}<span class="rchev">${CHEV}</span></span>
+      </button>
+      ${open ? `<div class="hgbody">${list.map(e => { const dn = isDone(e.g.id, e.n, e.i); const tr = trTxt(e.it, e.g); const hotel = hotelFor(e.g, e.where);
+        return `<div class="pg ${dn ? "done" : ""}"><div class="time ${e.it.t ? "" : "none"}">${e.it.t || "All day"}</div>
+          <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div><div class="ev-meta">${kindChip(e.it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}${e.g.pax ? `<span>· ${esc(e.g.pax)} pax</span>` : ""}${hotel && e.it.k === "in" ? `<span>· ${esc(hotel)}</span>` : ""}</div>${e.it.d ? `<div class="ev-detail">${esc(e.it.d)}</div>` : ""}</div>
+          <span class="st" aria-label="${dn ? "Done" : "Not done"}">✓</span></div>`; }).join("")}</div>` : ""}
+    </div>`; }).join("")}</div>`;
+}
+function homeSection(key, title, sub, meta, body) {
+  const open = homeOpen(key);
+  return `<section class="prog"><button class="dayhd sechead" data-act="homeToggle" data-k="${key}" aria-expanded="${open}"><h2>${title}<span>${sub}</span></h2><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="eyebrow">${meta}</span><span class="rchev">${CHEV}</span></span></button>${open ? body : ""}</section>`;
 }
 function viewHome() {
   const real = todayStr(); const date = S.homeDate || real; const tmr = addDays(date, 1); const p = mkParts();
@@ -1087,28 +1118,33 @@ function viewHome() {
   const name1 = isToday ? "Today" : isTmr ? "Tomorrow" : isYest ? "Yesterday" : DAYS_L[parseD(date).getUTCDay()];
   const name2 = isToday ? "Tomorrow" : tmr === real ? "Today" : DAYS_L[parseD(tmr).getUTCDay()];
   const pend = pendingItems(real); const urgent = pend.filter(x => x.sev === "bad").length;
-  const openP = !!S.pendOpen; const shown = openP ? pend : pend.slice(0, 3);
+  const openP = homeOpen("pend"); const all = !!S.pendOpen; const shown = all ? pend : pend.slice(0, 3);
   const evT = dayEvents(date), evM = dayEvents(tmr); const doneT = evT.filter(e => isDone(e.g.id, e.n, e.i)).length;
   const groupsT = new Set(evT.map(e => e.g.id)).size, groupsM = new Set(evM.map(e => e.g.id)).size;
   const hr = +p.hour; const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const dayKeys = [["sec:1", date], ["sec:2", tmr]];
+  const allOpen = homeOpen("pend") && dayKeys.every(([k, d]) => dayEvents(d).every(e => homeOpen("g:" + d + ":" + e.g.id)));
   return `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div>
       <div class="row"><button class="btn small" data-act="report">Daily report</button><button class="btn small primary" data-act="goto" data-d="${date}">Open checklist</button>${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
-    <section class="datebar">
-      <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
-      <input type="date" id="homeDate" value="${date}" aria-label="Pick a date">
-      <button class="btn small" data-act="hDay" data-d="1" aria-label="Next day">›</button>
-      ${isToday ? "" : `<button class="btn small primary" data-act="hToday">Back to today</button>`}
+    <section class="row spread">
+      <div class="datebar">
+        <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
+        <input type="date" id="homeDate" value="${date}" aria-label="Pick a date">
+        <button class="btn small" data-act="hDay" data-d="1" aria-label="Next day">›</button>
+        ${isToday ? "" : `<button class="btn small primary" data-act="hToday">Back to today</button>`}
+      </div>
+      <button class="btn small ghost" data-act="homeAll" data-v="${allOpen ? "0" : "1"}" data-dates="${date},${tmr}">${allOpen ? "Collapse all" : "Expand all"}</button>
     </section>
     <section class="pend">
-      <button class="pendhead" data-act="pendToggle" aria-expanded="${openP}">
+      <button class="pendhead" data-act="homeToggle" data-k="pend" aria-expanded="${openP}">
         <span class="big"><span class="num ${pend.length ? (urgent ? "" : "warn") : "ok"}">${pend.length || "✓"}</span>
-          <span><span style="display:block;font-weight:700">${pend.length ? "Pending issues" : "No pending issues"}</span><span style="font-size:.78rem;color:var(--muted)">${pend.length ? `${urgent ? urgent + " need action now · " : ""}tap an item to open it` : "Complaints, schedules and rooms are all in order"}</span></span></span>
-        ${pend.length > 3 ? `<span class="rchev"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></span>` : ""}
+          <span><span style="display:block;font-weight:700">${pend.length ? "Pending issues" : "No pending issues"}</span><span style="font-size:.78rem;color:var(--muted)">${pend.length ? `${urgent ? urgent + " need action now · " : ""}${openP ? "tap an item to open it" : "tap to show"}` : "Complaints and schedules are all in order"}</span></span></span>
+        ${pend.length ? `<span class="rchev">${CHEV}</span>` : ""}
       </button>
-      ${pend.length ? `<div class="plist">${shown.map(x => `<button class="pitem" data-act="${x.act}" ${x.d ? `data-d="${x.d}"` : ""} ${x.pid ? `data-pid="${x.pid}"` : ""} ${x.gid ? `data-gid="${x.gid}"` : ""}><span class="dot2 ${x.sev}"></span><span style="min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></span><span class="go">${x.go} ›</span></button>`).join("")}${pend.length > 3 ? `<button class="pitem" data-act="pendToggle" style="grid-template-columns:1fr"><span class="go" style="text-align:center">${openP ? "Show fewer" : "Show all " + pend.length + " issues"}</span></button>` : ""}</div>` : ""}
+      ${pend.length && openP ? `<div class="plist">${shown.map(x => `<button class="pitem" data-act="${x.act}" ${x.d ? `data-d="${x.d}"` : ""} ${x.pid ? `data-pid="${x.pid}"` : ""} ${x.gid ? `data-gid="${x.gid}"` : ""}><span class="dot2 ${x.sev}"></span><span style="min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></span><span class="go">${x.go} ›</span></button>`).join("")}${pend.length > 3 ? `<button class="pitem" data-act="pendToggle" style="grid-template-columns:1fr"><span class="go" style="text-align:center">${all ? "Show fewer" : "Show all " + pend.length + " issues"}</span></button>` : ""}</div>` : ""}
     </section>
-    <section class="prog"><div class="dayhd"><h2>${name1}<span>${fmtShort(date)}</span></h2><span class="eyebrow">${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done</span></div>${progList(date)}</section>
-    <section class="prog"><div class="dayhd"><h2>${name2}<span>${fmtShort(tmr)}</span></h2><span class="eyebrow">${groupsM} group${groupsM === 1 ? "" : "s"} · ${evM.length} activities</span></div>${progList(tmr)}</section>`;
+    ${homeSection("sec:1", name1, fmtShort(date), `${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done`, progList(date))}
+    ${homeSection("sec:2", name2, fmtShort(tmr), `${groupsM} group${groupsM === 1 ? "" : "s"} · ${evM.length} activities`, progList(tmr))}`;
 }
 function viewHari() {
   const date = S.date;
@@ -1843,6 +1879,9 @@ document.addEventListener("click", async e => {
   }
   else if (act === "hDay") { S.homeDate = addDays(S.homeDate || todayStr(), +b.dataset.d); render(); }
   else if (act === "hToday") { S.homeDate = null; render(); }
+  else if (act === "homeToggle") { const k = b.dataset.k; setHomeOpen(k, !homeOpen(k)); render(); }
+  else if (act === "homeAll") { const on = b.dataset.v === "1"; setHomeOpen("pend", on); setHomeOpen("sec:1", true); setHomeOpen("sec:2", true);
+    b.dataset.dates.split(",").forEach(d => dayEvents(d).forEach(e => setHomeOpen("g:" + d + ":" + e.g.id, on))); render(); }
   else if (act === "pendToggle") { S.pendOpen = !S.pendOpen; render(); }
   else if (act === "roomsNoNo") { Object.assign(S.roomFilter, { g: b.dataset.gid, h: "", c: "", q: "", m: "", f: "", s: "", n: "1" }); setView("bilik"); }
   else if (act === "goAduan") { S.aduanFilter.st = "buka"; setView("aduan"); }
@@ -1976,6 +2015,7 @@ document.addEventListener("submit", async e => {
 (function init() {
   S.date = todayStr();
   try { const hm = localStorage.getItem("umrah-ops-harimode"); if (hm) S.hariMode = hm; } catch (e) {}
+  try { S.homeUi = JSON.parse(localStorage.getItem("umrah-home-ui") || "{}") || {}; } catch (e) { S.homeUi = {}; }
   const h = location.hash.slice(1); let v = null; try { v = localStorage.getItem("umrah-ops-view"); } catch (e) {}
   S.view = h && VIEWS.includes(h) && h !== "home" ? h : "home"; if (location.hash !== "#" + S.view) history.replaceState(null, "", "#" + S.view);
   tickClock(); setInterval(tickClock, 15000);
