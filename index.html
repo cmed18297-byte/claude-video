@@ -1294,6 +1294,40 @@ Sekiranya ada yang Tidak Turut Serta sila isi nama :
 5.
 6.` },
 ];
+DEFAULT_DRAFTS.push({ key: "jiranah", name: "Makkah ziarah & miqat Ji'ranah", match: "Ji.ranah", text: `PROGRAM ZIARAH LUAR SEKITAR MAKKAH &
+MIQAT DI JA'ARANAH
+
+Aktiviti  {bahagian} Esok
+Tarikh : {tarikh_panjang} / {hari}
+
+🌼ZIARAH BERMIQAT JAARANAH🌼
+
+🔈 Adalah dimaklumkan bahawa tempat menunggu bas adalah di hadapan Hotel Olayan Ajyad. 
+
+
+Masa berkumpul : {masa_kumpul}
+Masa Bergerak : {masa} 
+
+      LOKASI ZIARAH 
+👉 Gua Tsur
+👉 Arafah ( melalui ) 
+👉 Jabal Rahmah
+👉 Masy'aril Haram ( melalui ) 
+👉 Ji'ranah ( miqat ) 
+👉 Gua Hira ( melalui ) 
+
+✨Jemaah yang ingin menunaikan ibadah umrah disarankan lengkap berpakaian ihram/separuh  🕋
+
+✨✨Mohon tepati masa yang diberi kerana bas tidak boleh parking lama,
+dikhuatiri dihalau oleh polis. 
+
+Jika jemaah lambat, tidak ikut @ jika jemaah mengalami kesulitan, sila maklum dan isi nama dibawah ini.
+
+1.
+2.
+3.
+4.
+5.` });
 DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", match: "First umrah", send: "same", text: `Assalamualaikum
 
 InsyaAllah petang ini selepas asar akan diadakan postmortem umrah.
@@ -1332,7 +1366,8 @@ function fillDraft(dr, g, date, it, where) {
   const kumpul = minusMin(it && it.t, 15);
   const v = { tarikh: date.slice(8, 10) + "." + date.slice(5, 7) + "." + date.slice(0, 4), hari: HARI_MY[parseD(date).getUTCDay()], hotel, hotel_pendek: hotel.split(" ")[0] || hotel,
     tarikh_pendek: date.slice(8, 10) + "/" + date.slice(5, 7) + "/" + date.slice(2, 4), hari_kecil: HARI_MY[parseD(date).getUTCDay()].toLowerCase(),
-    masa: it && it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", group: g.nama || g.kod || "" };
+    masa: it && it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", bahagian: bahagian(it && it.t),
+    tarikh_panjang: +date.slice(8, 10) + " " + ["January","February","March","April","May","June","July","August","September","October","November","December"][+date.slice(5, 7) - 1] + " " + date.slice(0, 4), group: g.nama || g.kod || "" };
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
 /* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
