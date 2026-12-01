@@ -1303,6 +1303,17 @@ Tempat : dewan makan tingkat M
 Masa : 4.15pm selepas asar
 
 Bagi jemaah yang tidak tahu dimana hotel olayan, boleh tggu di lobby hotel masing2.` });
+DEFAULT_DRAFTS.push({ key: "taklimat-madinah", name: "Briefing: trip to Madinah & tawaf wada'", trigger: "before-madinah", send: "same", text: `TAKLIMAT PERJALANAN KE MADINAH & TAWAF WADA’
+
+Assalamualaikum jemaah yg dikasihi sekalian, insyaAllah program petang ini adalah;
+
+Tarikh : {tarikh_pendek} ({hari_kecil})
+Tempat : Hotel Olayan (Tingkat M)
+Masa : 4:00 petang (selepas solat asar)
+
+✨Jemaah diwajibkan datang untuk mengikuti taklimat kerana maklumat berkenaan tawaf wada' amatlah penting. 
+
+✨ Mudah-mudahan Allah mengurniakan kebaikkan di atas segala usaha yang dilakukan... Aamiin Ya Rabb 🤲🏻🤲🏻🤲🏻` });
 const HARI_MY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
 function drafts() { return S.drafts && S.drafts.length ? S.drafts : DEFAULT_DRAFTS; }
 function minusMin(t, m) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; let x = +t.slice(0, 2) * 60 + +t.slice(3) - m; if (x < 0) x += 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
@@ -1315,22 +1326,32 @@ function mainHotel(g, city) {
 function fillDraft(dr, g, date, it, where) {
   const city = where === "MD" ? "Madinah" : where === "TF" ? "Taif" : "Makkah";
   const hotel = mainHotel(g, city) || "";
-  const kumpul = minusMin(it.t, 15);
+  const kumpul = minusMin(it && it.t, 15);
   const v = { tarikh: date.slice(8, 10) + "." + date.slice(5, 7) + "." + date.slice(0, 4), hari: HARI_MY[parseD(date).getUTCDay()], hotel, hotel_pendek: hotel.split(" ")[0] || hotel,
-    masa: it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", group: g.nama || g.kod || "" };
+    tarikh_pendek: date.slice(8, 10) + "/" + date.slice(5, 7) + "/" + date.slice(2, 4), hari_kecil: HARI_MY[parseD(date).getUTCDay()].toLowerCase(),
+    masa: it && it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", group: g.nama || g.kod || "" };
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
 /* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
 function messagesFor(date, mode = "tomorrow") {
   const out = [], missing = [];
-  const pool = drafts().filter(x => (x.send || "tomorrow") === mode);
+  const pool = drafts().filter(x => (x.send || "tomorrow") === mode && !x.trigger);
+  const special = drafts().filter(x => (x.send || "tomorrow") === mode && x.trigger);
   S.groups.filter(isActive).forEach(g => {
     const n = groupDay(g, date); if (n === null) return;
     const d = tplOf(g)[n];
+    special.forEach(dr => {
+      // before-madinah: today the group is in Makkah and tomorrow it travels to Madinah (bus or train)
+      if (dr.trigger === "before-madinah") {
+        const nx = tplOf(g)[n + 1];
+        if (d.where === "MK" && nx && nx.where === "MD" && nx.items.some(it => /Madinah/i.test(it.a) && (it.k === "out" || it.k === "move" || it.k === "train")))
+          out.push({ g, n, it: { t: "16:00", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, { t: "16:00" }, d.where) });
+      }
+    });
     d.items.forEach(it => {
       const dr = pool.find(x => new RegExp(x.match, "i").test(it.a));
       if (dr) out.push({ g, n, it, dr, date, sentKey: mode === "same" ? "m:" + dr.key + ":d" + n : "d" + n, text: fillDraft(dr, g, date, it, d.where) });
-      else if (mode === "tomorrow" && it.t && !/Free time|First umrah/i.test(it.a) && !drafts().some(x => new RegExp(x.match, "i").test(it.a))) missing.push({ g, it });
+      else if (mode === "tomorrow" && it.t && !/Free time|First umrah/i.test(it.a) && !drafts().some(x => x.match && new RegExp(x.match, "i").test(it.a))) missing.push({ g, it });
     });
   });
   return { out, missing };
