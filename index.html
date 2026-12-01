@@ -436,6 +436,7 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 
 .msgcard { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .msgcard.sent { opacity: .7; }
+.msgsec { margin: 6px 0 -2px; font-size: .95rem; font-family: var(--f-display); }
 .sumrep summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .sumrep[open] { display: flex; flex-direction: column; gap: 10px; }
 
@@ -1293,6 +1294,15 @@ Sekiranya ada yang Tidak Turut Serta sila isi nama :
 5.
 6.` },
 ];
+DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", match: "First umrah", send: "same", text: `Assalamualaikum
+
+InsyaAllah petang ini selepas asar akan diadakan postmortem umrah.
+
+Hotel : Olayan Ajyad
+Tempat : dewan makan tingkat M
+Masa : 4.15pm selepas asar
+
+Bagi jemaah yang tidak tahu dimana hotel olayan, boleh tggu di lobby hotel masing2.` });
 const HARI_MY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
 function drafts() { return S.drafts && S.drafts.length ? S.drafts : DEFAULT_DRAFTS; }
 function minusMin(t, m) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; let x = +t.slice(0, 2) * 60 + +t.slice(3) - m; if (x < 0) x += 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
@@ -1311,15 +1321,16 @@ function fillDraft(dr, g, date, it, where) {
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
 /* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
-function messagesFor(date) {
+function messagesFor(date, mode = "tomorrow") {
   const out = [], missing = [];
+  const pool = drafts().filter(x => (x.send || "tomorrow") === mode);
   S.groups.filter(isActive).forEach(g => {
     const n = groupDay(g, date); if (n === null) return;
     const d = tplOf(g)[n];
     d.items.forEach(it => {
-      const dr = drafts().find(x => new RegExp(x.match, "i").test(it.a));
-      if (dr) out.push({ g, n, it, dr, text: fillDraft(dr, g, date, it, d.where) });
-      else if (it.t && !/Free time|First umrah/i.test(it.a)) missing.push({ g, it });
+      const dr = pool.find(x => new RegExp(x.match, "i").test(it.a));
+      if (dr) out.push({ g, n, it, dr, date, sentKey: mode === "same" ? "m:" + dr.key + ":d" + n : "d" + n, text: fillDraft(dr, g, date, it, d.where) });
+      else if (mode === "tomorrow" && it.t && !/Free time|First umrah/i.test(it.a) && !drafts().some(x => new RegExp(x.match, "i").test(it.a))) missing.push({ g, it });
     });
   });
   return { out, missing };
@@ -1820,17 +1831,19 @@ function renderSheet(force) {
   if (sh.type === "person") { if (el.dataset.key !== key || force) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Pilgrim">${personSheet(sh.id)}</div></div>`; el.dataset.key = key; } return; }
   if (sh.type === "report") {
     const base = S.view === "home" ? (S.homeDate || todayStr()) : S.date; const tmr = addDays(base, 1);
-    const { out, missing } = messagesFor(tmr);
-    const cards = out.map((m, i) => { const sent = isSent(m.g.id, m.n);
-      return `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(m.g.nama || "")}</b></div>
-        <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${esc(m.dr.name)} · ${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(tmr)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
+    const today = messagesFor(base, "same"); const { out: outT, missing } = messagesFor(tmr, "tomorrow");
+    const out = [...today.out, ...outT];
+    const cards = out.map((m, i) => { const sent = !!prog(m.g.id).sent[m.sentKey];
+      const head = i === 0 && today.out.length ? `<h3 class="msgsec">Send today · ${fmtShort(base)}</h3>` : i === today.out.length ? `<h3 class="msgsec">For tomorrow · ${fmtShort(tmr)}</h3>` : "";
+      return head + `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(m.g.nama || "")}</b></div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${esc(m.dr.name)} · ${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(m.date)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
         <textarea class="copybox" id="msg-${i}" style="min-height:180px" aria-label="Message for ${esc(m.g.kod || "")}">${esc(m.text)}</textarea>
         <div class="row"><button class="btn small primary" data-act="copyMsg" data-i="${i}">Copy</button><a class="btn small" href="https://wa.me/?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener">WhatsApp</a>
-          <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-n="${m.n}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; }).join("");
+          <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-k="${m.sentKey}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; }).join("");
     const txt = reportText(S.date);
     const tg = "https://t.me/share/url?url=" + encodeURIComponent(location.origin + location.pathname) + "&text=" + encodeURIComponent(txt);
-    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages for tomorrow</h2><div style="font-size:.78rem;color:var(--muted)">${fmtD(tmr)} · ${out.length} message${out.length === 1 ? "" : "s"}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
-      ${cards || `<div class="notice">No message drafts match tomorrow's activities.</div>`}
+    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages</h2><div style="font-size:.78rem;color:var(--muted)">${today.out.length ? today.out.length + " to send today · " : ""}${outT.length} for ${fmtD(tmr)}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+      ${cards || `<div class="notice">No messages to send for today or ${fmtShort(tmr)}.</div>`}
       ${missing.length ? `<div class="notice" style="font-size:.8rem"><b>No draft yet for:</b> ${missing.map(x => esc((x.g.kod || "") + " · " + (x.it.t ? x.it.t + " " : "") + x.it.a)).join("; ")}</div>` : ""}
       <details class="sumrep"><summary>Summary report for the team (Telegram)</summary>
       <textarea class="copybox" id="reportBox" readonly style="min-height:300px">${esc(txt)}</textarea>
@@ -1897,7 +1910,7 @@ document.addEventListener("click", async e => {
   if (act === "report") { S.sheet = { type: "report" }; renderSheet(); return; }
   if (act === "copyMsg") { const t = document.getElementById("msg-" + b.dataset.i); try { await navigator.clipboard.writeText(t.value); toast("Message copied"); } catch (err) { t.focus(); t.select(); toast("Long-press the text to copy it"); } return; }
   if (act === "sentOnly") {
-    const gid = b.dataset.g, k = "d" + b.dataset.n; const p = prog(gid); const sent = { ...p.sent };
+    const gid = b.dataset.g, k = b.dataset.k; const p = prog(gid); const sent = { ...p.sent };
     if (sent[k]) delete sent[k]; else sent[k] = new Date().toISOString();
     S.progress[gid] = { done: p.done, sent }; putDoc("progress", gid, { done: p.done, sent }); S.sheet = { type: "report" }; document.getElementById("sheet").dataset.key = ""; renderSheet(); render();
     toast(sent[k] ? "Marked as sent" : "Marked as not sent"); return;
