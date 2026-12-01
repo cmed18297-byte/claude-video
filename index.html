@@ -440,6 +440,8 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .pname:hover .nm { text-decoration: underline; text-decoration-color: var(--accent); }
 .pname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fl { font: 700 .6rem/1 var(--f-body); letter-spacing: .04em; text-transform: uppercase; padding: 3px 6px; border-radius: 5px; background: var(--sunk); color: var(--fg); white-space: nowrap; }
+.fl.fit { background: linear-gradient(135deg, #c9932f, #e8c46a); color: #2b1d04; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 50%, transparent); }
+.fitline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .fl.oku { background: var(--md-soft); color: var(--md); } .fl.vvip { background: var(--gold-soft); color: var(--gold); }
 .fl.wheelchair { background: var(--air-soft); color: var(--air); } .fl.klinik { background: var(--warn-soft); color: var(--warn); }
 .fl.hospital { background: var(--bad-soft); color: var(--bad); } .fl.cerewet { background: color-mix(in srgb, var(--bad-soft) 55%, var(--gold-soft)); color: var(--bad); }
@@ -464,6 +466,7 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .flagpick button { font: 600 .82rem var(--f-body); border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 12px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .flagpick button[aria-pressed="true"] { border-color: currentColor; }
 .flagpick button[data-f="oku"][aria-pressed="true"] { background: var(--md-soft); color: var(--md); } .flagpick button[data-f="vvip"][aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); }
+.flagpick button[data-f="fit"][aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); }
 .flagpick button[data-f="train"][aria-pressed="true"] { background: var(--md-soft); color: var(--md); }
 .flagpick button[data-f="wheelchair"][aria-pressed="true"] { background: var(--air-soft); color: var(--air); } .flagpick button[data-f="klinik"][aria-pressed="true"] { background: var(--warn-soft); color: var(--warn); }
 .flagpick button[data-f="hospital"][aria-pressed="true"], .flagpick button[data-f="cerewet"][aria-pressed="true"] { background: var(--bad-soft); color: var(--bad); }
@@ -912,6 +915,7 @@ function startLocal() {
 
 /* ---------- pilgrims (built from rooming lists) ---------- */
 const FLAGS = [
+  { k: "fit", l: "FIT (VIP)", s: "FIT" },
   { k: "oku", l: "Special needs", s: "OKU" }, { k: "vvip", l: "VVIP", s: "VVIP" }, { k: "wheelchair", l: "Wheelchair", s: "Wheelchair" },
   { k: "klinik", l: "Clinic visit", s: "Clinic" }, { k: "hospital", l: "Hospital appointment", s: "Hospital" }, { k: "cerewet", l: "Demanding", s: "Demanding" }, { k: "train", l: "Takes the train", s: "Train" },
 ];
@@ -943,9 +947,11 @@ function pflags(p) {
   return list;
 }
 const CAM = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-function flagChips(p) { const ph = (S.jemaah[p.id]?.gambar || []).length; return pflags(p).map(f => `<span class="fl ${f.k} ${f.auto ? "auto" : ""}" title="${f.auto ? "From rooming list" : ""}">${esc(f.s)}</span>`).join("") + (ph ? `<span class="fl cam" title="${ph} photo${ph > 1 ? "s" : ""}">${CAM}${ph}</span>` : ""); }
+function isFit(p) { return !!(S.jemaah[p.id]?.flags?.fit); }
+const FIT_CHIP = '<span class="fl fit" title="FIT · VIP">FIT</span>';
+function flagChips(p) { const ph = (S.jemaah[p.id]?.gambar || []).length; return pflags(p).filter(f => f.k !== "fit").map(f => `<span class="fl ${f.k} ${f.auto ? "auto" : ""}" title="${f.auto ? "From rooming list" : ""}">${esc(f.s)}</span>`).join("") + (ph ? `<span class="fl cam" title="${ph} photo${ph > 1 ? "s" : ""}">${CAM}${ph}</span>` : ""); }
 function displayName(n) { return n.replace(/\s*-\s*(CWBWF|CNBNF|INFANT|STAFF ROOM|STAFF|PETUGAS|GHANDLING|DATUK|DATIN|DATO)\s*$/i, ""); }
-function nameBtn(p) { return `<button class="pname" data-act="person" data-pid="${p.id}"><span class="nm">${esc(displayName(p.nama))}</span>${flagChips(p)}</button>`; }
+function nameBtn(p) { return `<button class="pname" data-act="person" data-pid="${p.id}">${isFit(p) ? FIT_CHIP : ""}<span class="nm">${esc(displayName(p.nama))}</span>${flagChips(p)}</button>`; }
 function mealOf(r) {
   const t = ((r.pelan || "") + " " + (r.conf || "")).toUpperCase(); const out = [];
   if (r.jenis === "Staff") return out;
@@ -1238,11 +1244,13 @@ function viewGroup() {
     const open = openAduan().filter(a => a.groupId === g.id);
     const T = tplOf(g); const sentN = T.filter((_, k) => isSent(g.id, k)).length;
     const isOpen = !!S.openG[g.id];
+    const fits = [...people().values()].filter(p => p.groupId === g.id && isFit(p));
     const dates = g.tarikh ? fmtShort(g.tarikh) + " – " + fmtShort(addDays(g.tarikh, T.length - 1)) : "No date";
     return `<article class="gcard" data-w="${w}">
       <button class="ghead" data-act="gToggle" data-id="${g.id}" aria-expanded="${isOpen}" aria-controls="gb-${g.id}">
         <span class="l1"><span class="chip grp">${esc(g.kod || "—")}</span><h3>${esc(g.nama)}</h3>${g.arkib ? '<span class="chip">Archived</span>' : ""}</span>
         <span class="r">${whereChip(w)}<span class="chev"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></span></span>
+        ${fits.length ? `<span class="l2" style="color:var(--gold);font-weight:700">${FIT_CHIP} ${fits.map(p => esc(displayName(p.nama))).join(", ")}</span>` : ""}
         <span class="l2"><span class="mono">${dates}</span>${n !== null ? `<span>${esc(dayLabel(T[n]))} of ${T.length}</span>` : ""}<span>${esc(g.pax || "—")} pax</span>
           ${open.length ? `<span class="chip ${open.some(a => a.keutamaan === "segera") ? "bad" : "warn"}">${open.length} complaint${open.length > 1 ? "s" : ""}</span>` : ""}
           ${n !== null && !isSent(g.id, n) ? '<span class="chip warn">Schedule not sent</span>' : ""}
@@ -1250,6 +1258,7 @@ function viewGroup() {
       </button>
       ${isOpen ? `<div class="gbody" id="gb-${g.id}">
       <dl class="kv">
+        ${fits.length ? `<dt>FIT</dt><dd class="fitline">${fits.map(nameBtn).join("")}</dd>` : ""}
         <dt>Itinerary</dt><dd>${esc(pkgName(g))}</dd>
         <dt>Transfer</dt><dd>${g.transfer === "train" ? `<span class="chip md">Haramain train</span> ${g.trainDep ? "dep " + esc(g.trainDep) : "time not set"}${g.trainArr ? " → " + esc(g.trainArr) : ""}${g.trainNo ? " · " + esc(g.trainNo) : ""}` : "Bus (447 km)"}</dd>
         <dt>Dates</dt><dd class="mono">${g.tarikh ? fmtShort(g.tarikh) + " – " + fmtShort(addDays(g.tarikh, T.length - 1)) : "—"}</dd>
@@ -1308,7 +1317,7 @@ function viewBilik() {
   const kindsOf = new Map(base.map(r => [r.id, roomKinds(r)]));
   const QF = {
     m: [["Full board", "Full board", "ok"], ["Breakfast only", "Breakfast only", "warn"]],
-    f: [["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
+    f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
     s: [["kosong", "Not in yet", ""], ["masuk", "Checked in", "ok"], ["keluar", "Checked out", "md"]],
     n: [["1", "No room no.", "warn"]],
   };
@@ -1320,7 +1329,8 @@ function viewBilik() {
     const always = k === "f" && v !== "child";
     return n || on || always ? `<button class="qf ${c} ${on ? "on" : ""} ${n ? "" : "zero"}" data-act="qf" data-k="${k}" data-v="${v}" aria-pressed="${on}"><b>${n}</b> ${l}</button>` : ""; }).join("")).join("");
   const cityRank = { Taif: 0, Makkah: 1, Madinah: 2 };
-  list.sort((a, b) => (cityRank[a.bandar] ?? 3) - (cityRank[b.bandar] ?? 3) || (a.hotel || "").localeCompare(b.hotel || "") || (gById(a.groupId)?.kod || "").localeCompare(gById(b.groupId)?.kod || "") || String(a.slot || a.bilik || "").localeCompare(String(b.slot || b.bilik || ""), undefined, { numeric: true }));
+  const fitRoom = r => (kindsOf.get(r.id)?.has("fit") ? 0 : 1);
+  list.sort((a, b) => (cityRank[a.bandar] ?? 3) - (cityRank[b.bandar] ?? 3) || fitRoom(a) - fitRoom(b) || (a.hotel || "").localeCompare(b.hotel || "") || (gById(a.groupId)?.kod || "").localeCompare(gById(b.groupId)?.kod || "") || String(a.slot || a.bilik || "").localeCompare(String(b.slot || b.bilik || ""), undefined, { numeric: true }));
   const unassigned = list.filter(r => !r.bilik).length;
   const nPeople = list.reduce((s, r) => s + (r.penghuni ? r.penghuni.split(/[,;]/).filter(x => x.trim()).length : 0), 0);
   const cnt = s => list.filter(r => (r.status || "kosong") === s).length;
@@ -1576,7 +1586,7 @@ function searchResults() {
   const res = [...people().values()].filter(p => normName(p.nama).includes(q) || p.rooms.some(r => [r.bilik, r.slot, r.ref].some(x => normName(x).includes(q)))).slice(0, 40);
   if (!res.length) return `<div class="notice">No pilgrim matches “${esc(S.sq)}”.</div>`;
   return res.map(p => { const g = gById(p.groupId); const r = curRoom(p, todayStr()) || p.rooms[0];
-    return `<button class="sitem" data-act="person" data-pid="${p.id}"><span class="top"><span class="chip grp">${esc(g?.kod || "")}</span>${esc(displayName(p.nama))}${flagChips(p)}</span><span class="sub">${r ? `${esc(r.hotel)} · ${r.bilik ? "Room " + esc(r.bilik) : esc(r.slot || "") + " (no room no. yet)"}` : ""}${p.rooms[0]?.ref ? " · " + esc(p.rooms[0].ref) : ""}</span></button>`; }).join("");
+    return `<button class="sitem" data-act="person" data-pid="${p.id}"><span class="top"><span class="chip grp">${esc(g?.kod || "")}</span>${isFit(p) ? FIT_CHIP : ""}${esc(displayName(p.nama))}${flagChips(p)}</span><span class="sub">${r ? `${esc(r.hotel)} · ${r.bilik ? "Room " + esc(r.bilik) : esc(r.slot || "") + " (no room no. yet)"}` : ""}${p.rooms[0]?.ref ? " · " + esc(p.rooms[0].ref) : ""}</span></button>`; }).join("");
 }
 function personSheet(id) {
   const p = people().get(id); const doc = S.jemaah[id] || {};
