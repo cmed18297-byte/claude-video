@@ -434,6 +434,11 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .loginlogo img { border-radius: 16px; box-shadow: var(--shadow); }
 .installbar { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 45; background: var(--surface); color: var(--fg); border-radius: 14px; box-shadow: var(--shadow-lift); padding: 10px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .86rem; animation: sheetIn .3s var(--ease); }
 
+.msgcard { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.msgcard.sent { opacity: .7; }
+.sumrep summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.sumrep[open] { display: flex; flex-direction: column; gap: 10px; }
+
 /* ---- quick filters ---- */
 .qfbar { display: flex; flex-wrap: wrap; gap: 6px; }
 .qf { font: 600 .76rem var(--f-body); border-radius: 999px; padding: 6px 11px; border: 1.5px solid transparent; background: var(--sunk); color: var(--fg); cursor: pointer; display: inline-flex; gap: 5px; align-items: center; transition: background .2s, color .2s, border-color .2s, transform .15s var(--ease); }
@@ -967,7 +972,7 @@ async function boot() {
   db.collection("groups").onSnapshot(snap => { S.groups = snap.docs.map(d => ({ ...d.data(), id: d.id })); settle("groups", snap); render(); }, fail);
   db.collection("aduan").onSnapshot(snap => { S.aduan = snap.docs.map(d => ({ ...d.data(), id: d.id })); settle("aduan", snap); render(); }, fail);
   db.collection("keretapi").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = d.data().naik || {}; }); S.board = m; settle("keretapi", snap); render(); }, fail);
-  db.collection("settings").onSnapshot(snap => { const c = snap.docs.find(d => d.id === "contacts"); CONTACTS = (c && c.data().list) || []; render(); }, () => {});
+  db.collection("settings").onSnapshot(snap => { const c = snap.docs.find(d => d.id === "contacts"); CONTACTS = (c && c.data().list) || []; const dr = snap.docs.find(d => d.id === "drafts"); S.drafts = (dr && dr.data().list) || null; render(); }, () => {});
   db.collection("jemaah").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = { ...d.data(), id: d.id }; }); S.jemaah = m; settle("jemaah", snap); render(); }, fail);
   db.collection("rooms").onSnapshot(snap => { S.rooms = snap.docs.map(d => ({ ...d.data(), id: d.id })); settle("rooms", snap); render(); }, fail);
   db.collection("progress").onSnapshot(snap => { const p = {}; snap.docs.forEach(d => { p[d.id] = { done: d.data().done || {}, sent: d.data().sent || {} }; }); S.progress = p; settle("progress", snap); render(); }, fail);
@@ -1254,6 +1259,71 @@ function curRoom(p, date) {
   const g = gById(p.groupId); const city = g ? { MK: "Makkah", MD: "Madinah", TF: "Taif" }[groupWhere(g, date)] : null;
   return p.rooms.find(r => r.bandar === city) || null;
 }
+/* ---------- messages for the groups (drafts from the team) ---------- */
+/* {tarikh} 06.12.2026 · {hari} Ahad · {hotel} the group's main hotel that day · {hotel_pendek} its first word ·
+   {masa} activity time · {masa_kumpul} 15 min earlier · {group} group name */
+const DEFAULT_DRAFTS = [
+  { key: "hudaibiyah", name: "Miqat Hudaibiyah", match: "Hudaibi", text: `Ingatan mesra program hari ini 💥💥
+
+ZIARAH BERMIQAT HUDAIBIYAH
+
+Assalamualaikum para tetamu Allah, tetamu Rasulullah saw yg dimuliakan,
+
+Aktiviti Esok Pagi
+Tarikh : {tarikh} / {hari}
+
+💫 Tempat berkumpul seperti biasa di hadapan Hotel {hotel}.
+InshaAllah esok program kita bermula;
+
+Masa berkumpul : {masa_kumpul}
+
+💫 Bagi lelaki yang hendak menunaikan umrah, hendaklah berpakaian ihram bawah terlebih dahulu dan bawa bersama kain ihram diatas.
+
+💫 Mohon jemaah boleh berkumpul awal bagi mengelakkan kesesakan trafik, jemaah juga boleh menunggu di lobi hotel {hotel_pendek} sementara menunggu bas sampai.
+
+Moga dalam makluman semua, inshaAllah.
+
+Sekiranya ada yang Tidak Turut Serta sila isi nama : 
+
+1.
+2.
+3.
+4.
+5.
+6.` },
+];
+const HARI_MY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+function drafts() { return S.drafts && S.drafts.length ? S.drafts : DEFAULT_DRAFTS; }
+function minusMin(t, m) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; let x = +t.slice(0, 2) * 60 + +t.slice(3) - m; if (x < 0) x += 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+function bahagian(t) { if (!t) return ""; const hh = +t.slice(0, 2); return hh < 12 ? "Pagi" : hh < 14 ? "Tengah Hari" : hh < 19 ? "Petang" : "Malam"; }
+function mainHotel(g, city) {
+  const cnt = {}; S.rooms.filter(r => r.groupId === g.id && r.bandar === city).forEach(r => { cnt[r.hotel] = (cnt[r.hotel] || 0) + (r.penghuni || "").split(";").length; });
+  const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  return best ? best[0] : (hotelFor(g, city === "Makkah" ? "MK" : city === "Madinah" ? "MD" : "TF") || "").split(" / ")[0];
+}
+function fillDraft(dr, g, date, it, where) {
+  const city = where === "MD" ? "Madinah" : where === "TF" ? "Taif" : "Makkah";
+  const hotel = mainHotel(g, city) || "";
+  const kumpul = minusMin(it.t, 15);
+  const v = { tarikh: date.slice(8, 10) + "." + date.slice(5, 7) + "." + date.slice(0, 4), hari: HARI_MY[parseD(date).getUTCDay()], hotel, hotel_pendek: hotel.split(" ")[0] || hotel,
+    masa: it.t ? it.t + " " + bahagian(it.t) : "", masa_kumpul: kumpul ? kumpul + " " + bahagian(kumpul) : "", group: g.nama || g.kod || "" };
+  return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+}
+/* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
+function messagesFor(date) {
+  const out = [], missing = [];
+  S.groups.filter(isActive).forEach(g => {
+    const n = groupDay(g, date); if (n === null) return;
+    const d = tplOf(g)[n];
+    d.items.forEach(it => {
+      const dr = drafts().find(x => new RegExp(x.match, "i").test(it.a));
+      if (dr) out.push({ g, n, it, dr, text: fillDraft(dr, g, date, it, d.where) });
+      else if (it.t && !/Free time|First umrah/i.test(it.a)) missing.push({ g, it });
+    });
+  });
+  return { out, missing };
+}
+
 function reportText(date) {
   const L = ["*UMRAH OPS · " + fmtD(date) + "*", "Makkah time " + mkParts().hour + ":" + mkParts().minute, ""];
   const active = S.groups.filter(isActive).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null).sort((a, b) => (a.g.kod || "").localeCompare(b.g.kod || ""));
@@ -1748,12 +1818,23 @@ function renderSheet(force) {
   }
   if (sh.type === "person") { if (el.dataset.key !== key || force) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Pilgrim">${personSheet(sh.id)}</div></div>`; el.dataset.key = key; } return; }
   if (sh.type === "report") {
+    const base = S.view === "home" ? (S.homeDate || todayStr()) : S.date; const tmr = addDays(base, 1);
+    const { out, missing } = messagesFor(tmr);
+    const cards = out.map((m, i) => { const sent = isSent(m.g.id, m.n);
+      return `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(m.g.nama || "")}</b></div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${esc(m.dr.name)} · ${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(tmr)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
+        <textarea class="copybox" id="msg-${i}" style="min-height:180px" aria-label="Message for ${esc(m.g.kod || "")}">${esc(m.text)}</textarea>
+        <div class="row"><button class="btn small primary" data-act="copyMsg" data-i="${i}">Copy</button><a class="btn small" href="https://wa.me/?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-n="${m.n}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; }).join("");
     const txt = reportText(S.date);
     const tg = "https://t.me/share/url?url=" + encodeURIComponent(location.origin + location.pathname) + "&text=" + encodeURIComponent(txt);
-    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Daily report</h2><div style="font-size:.78rem;color:var(--muted)">${fmtD(S.date)}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages for tomorrow</h2><div style="font-size:.78rem;color:var(--muted)">${fmtD(tmr)} · ${out.length} message${out.length === 1 ? "" : "s"}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+      ${cards || `<div class="notice">No message drafts match tomorrow's activities.</div>`}
+      ${missing.length ? `<div class="notice" style="font-size:.8rem"><b>No draft yet for:</b> ${missing.map(x => esc((x.g.kod || "") + " · " + (x.it.t ? x.it.t + " " : "") + x.it.a)).join("; ")}</div>` : ""}
+      <details class="sumrep"><summary>Summary report for the team (Telegram)</summary>
       <textarea class="copybox" id="reportBox" readonly style="min-height:300px">${esc(txt)}</textarea>
       <div class="row"><a class="btn primary tgbtn" href="${esc(tg)}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/><path d="M10 13L21 3"/></svg>Send to Telegram</a><button class="btn" data-act="copyReport">Copy text</button></div>
-      <div class="notice" style="font-size:.8rem">Opens Telegram with the report filled in. Pick the chat you share with your partner and tap Send.</div></div></div>`;
+      <div class="notice" style="font-size:.8rem">Opens Telegram with the report filled in. Pick the chat you share with your partner and tap Send.</div></details></div></div>`;
     el.dataset.key = key;
   }
 }
@@ -1813,6 +1894,13 @@ document.addEventListener("click", async e => {
   if (act === "closeSheet") { S.sheet = null; renderSheet(); return; }
   if (act === "person") { S.sheet = { type: "person", id: b.dataset.pid }; renderSheet(true); return; }
   if (act === "report") { S.sheet = { type: "report" }; renderSheet(); return; }
+  if (act === "copyMsg") { const t = document.getElementById("msg-" + b.dataset.i); try { await navigator.clipboard.writeText(t.value); toast("Message copied"); } catch (err) { t.focus(); t.select(); toast("Long-press the text to copy it"); } return; }
+  if (act === "sentOnly") {
+    const gid = b.dataset.g, k = "d" + b.dataset.n; const p = prog(gid); const sent = { ...p.sent };
+    if (sent[k]) delete sent[k]; else sent[k] = new Date().toISOString();
+    S.progress[gid] = { done: p.done, sent }; putDoc("progress", gid, { done: p.done, sent }); S.sheet = { type: "report" }; document.getElementById("sheet").dataset.key = ""; renderSheet(); render();
+    toast(sent[k] ? "Marked as sent" : "Marked as not sent"); return;
+  }
   if (act === "copyReport") { const t = document.getElementById("reportBox"); try { await navigator.clipboard.writeText(t.value); toast("Report copied"); } catch (err) { t.focus(); t.select(); toast("Long-press the text to copy it"); } return; }
   if (act === "toggleFlag") { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); if (b.dataset.f === "hospital") document.getElementById("apptFields").hidden = !on; return; }
   if (act === "aduanPerson") { const p = people().get(b.dataset.pid); if (p) { const r = curRoom(p, todayStr()) || p.rooms[0]; S.sheet = null; S.skipPreserve = true; S.aduanPrefill = { groupId: p.groupId, bilik: r ? roomLabel(r) : "" }; setView("aduan"); setTimeout(() => { const d = document.getElementById("ad-p"); if (d) d.value = displayName(p.nama); }, 0); } return; }
