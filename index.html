@@ -760,6 +760,15 @@ const TPL_M30FIT = TPL_M30T.map(d => d.day === 0 ? { ...d, items: [
   : d.day === 1 ? { ...d, items: [
   { t: "", a: "Joins the group at the Makkah hotel", tr: "—", k: "in" },
   { t: "", a: "First umrah with the group (led by mutawwif)", tr: "Walk" } ] } : d);
+/* MH 27 NOV 2026, one group: bus to Makkah on 2 Dec, the pilgrims tagged Train take the Haramain train. */
+const TPL_M27X = TPL_M27.map(d => d.day !== 5 ? d : { ...d, items: [
+  { t: "09:00", a: "Check out of Madinah, leave for Makkah (447 km)", d: "Bus passengers. Be in ihram. Make umrah niyyah at Bir Ali.", tr: "Bus", k: "out" },
+  { t: "10:30", a: "Train passengers: check out of Madinah, bus to Madinah train station", d: "Be in ihram before leaving.", tr: "Bus", k: "out" },
+  { t: "11:30", a: "Train passengers at Madinah Haramain station", d: "Make umrah niyyah at the station.", tr: "—" },
+  { t: "12:30", a: "Haramain train to Makkah (train passengers)", tr: "Train", k: "train" },
+  { t: "14:50", a: "Arrive Makkah, straight to hotel (train passengers)", tr: "Bus", k: "in" },
+  { t: "15:00", a: "Arrive Makkah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
+  { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] });
 const TEMPLATES = {
   "MH-MK": { name: "Makkah first · 12D/10N", desc: "Makkah 6 nights + Madinah 4 nights", anchor: "KLIA departure date (Day 1)", days: TPL_MK },
   "SV-TF": { name: "Taif first · 12D/11N", desc: "Taif 1 + Makkah 6 + Madinah 4 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TF },
@@ -769,6 +778,7 @@ const TEMPLATES = {
   "MH30": { name: "MH 30 Nov · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · bus or train to Madinah", anchor: "KLIA departure date (Day 1)", days: TPL_M30 },
   "MH30-FIT": { name: "FIT MH 30 Nov · from Amman", desc: "Own flights via Jeddah · joins the group · train to Madinah", anchor: "Group's KLIA departure date (Day 1)", days: TPL_M30FIT },
   "MH30-T": { name: "MH 30 Nov · train to Madinah · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Haramain train 14:00", anchor: "KLIA departure date (Day 1)", days: TPL_M30T },
+  "MH27": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus or train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27X },
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
   "MH27-I": { name: "MH 27 Nov · GMC arrival · 14D/12N", desc: "Private GMC from the airport · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27I },
