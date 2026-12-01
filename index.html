@@ -1315,7 +1315,10 @@ Masa : 4:00 petang (selepas solat asar)
 
 ✨ Mudah-mudahan Allah mengurniakan kebaikkan di atas segala usaha yang dilakukan... Aamiin Ya Rabb 🤲🏻🤲🏻🤲🏻` });
 const HARI_MY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
-function drafts() { return S.drafts && S.drafts.length ? S.drafts : DEFAULT_DRAFTS; }
+// Built-in drafts plus the ones kept in the database (settings/drafts); a database draft with the same key replaces the built-in one.
+function drafts() { const db = S.drafts || []; const keys = new Set(db.map(x => x.key)); return [...DEFAULT_DRAFTS.filter(x => !keys.has(x.key)), ...db]; }
+// Does any of the group's Makkah rooms (or its listed Makkah hotel) match this pattern?
+function inHotel(g, pat) { const re = new RegExp(pat, "i"); const rs = cityRooms(g, "Makkah"); return rs.length ? rs.some(r => re.test(r.hotel || "")) : re.test(g.hotelMakkah || ""); }
 function minusMin(t, m) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; let x = +t.slice(0, 2) * 60 + +t.slice(3) - m; if (x < 0) x += 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
 function bahagian(t) { if (!t) return ""; const hh = +t.slice(0, 2); return hh < 12 ? "Pagi" : hh < 14 ? "Tengah Hari" : hh < 19 ? "Petang" : "Malam"; }
 function mainHotel(g, city) {
@@ -1342,6 +1345,12 @@ function messagesFor(date, mode = "tomorrow") {
     const d = tplOf(g)[n];
     special.forEach(dr => {
       // before-madinah: today the group is in Makkah and tomorrow it travels to Madinah (bus or train)
+      // arrive-makkah: the group's first day in Makkah, whether straight from Jeddah or from Madinah (not back from Taif)
+      if (dr.trigger === "arrive-makkah") {
+        const pv = tplOf(g)[n - 1];
+        if (d.where === "MK" && (!pv || !["MK", "TF"].includes(pv.where)) && (!dr.hotel || inHotel(g, dr.hotel)))
+          out.push({ g, n, it: { t: "", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, {}, d.where) });
+      }
       if (dr.trigger === "before-madinah") {
         const nx = tplOf(g)[n + 1];
         if (d.where === "MK" && nx && nx.where === "MD" && nx.items.some(it => /Madinah/i.test(it.a) && (it.k === "out" || it.k === "move" || it.k === "train")))
