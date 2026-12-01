@@ -1260,7 +1260,8 @@ function curRoom(p, date) {
   return p.rooms.find(r => r.bandar === city) || null;
 }
 /* ---------- messages for the groups (drafts from the team) ---------- */
-/* {tarikh} 06.12.2026 · {hari} Ahad · {hotel} the group's main hotel that day · {hotel_pendek} its first word ·
+/* Everyone gathers in front of Hotel Olayan Ajyad, so that stays fixed in the drafts.
+   {tarikh} 06.12.2026 · {hari} Ahad · {hotel} the group's main hotel that day · {hotel_pendek} its first word ·
    {masa} activity time · {masa_kumpul} 15 min earlier · {group} group name */
 const DEFAULT_DRAFTS = [
   { key: "hudaibiyah", name: "Miqat Hudaibiyah", match: "Hudaibi", text: `Ingatan mesra program hari ini 💥💥
@@ -1272,14 +1273,14 @@ Assalamualaikum para tetamu Allah, tetamu Rasulullah saw yg dimuliakan,
 Aktiviti Esok Pagi
 Tarikh : {tarikh} / {hari}
 
-💫 Tempat berkumpul seperti biasa di hadapan Hotel {hotel}.
+💫 Tempat berkumpul seperti biasa di hadapan Hotel Olayan Ajyad.
 InshaAllah esok program kita bermula;
 
 Masa berkumpul : {masa_kumpul}
 
 💫 Bagi lelaki yang hendak menunaikan umrah, hendaklah berpakaian ihram bawah terlebih dahulu dan bawa bersama kain ihram diatas.
 
-💫 Mohon jemaah boleh berkumpul awal bagi mengelakkan kesesakan trafik, jemaah juga boleh menunggu di lobi hotel {hotel_pendek} sementara menunggu bas sampai.
+💫 Mohon jemaah boleh berkumpul awal bagi mengelakkan kesesakan trafik, jemaah juga boleh menunggu di lobi hotel olayan sementara menunggu bas sampai.
 
 Moga dalam makluman semua, inshaAllah.
 
