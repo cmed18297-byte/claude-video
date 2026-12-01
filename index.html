@@ -779,6 +779,35 @@ const TPL_M27X = TPL_M27.map(d => d.day !== 5 ? d : { ...d, items: [
   { t: "14:50", a: "Arrive Makkah, straight to hotel (train passengers)", tr: "Bus", k: "in" },
   { t: "15:00", a: "Arrive Makkah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
   { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] });
+/* FIT SV 30 NOV 2026 (YBHG Dato Hassan bin Mamat): 12D/11N, Madinah 5 + Makkah 6, sedan car and Haramain train. */
+const TPL_SV30F = [
+  { day: 0, where: "MD", items: [
+    { t: "14:35", a: "Assemble at KLIA Level 5", tr: "—" },
+    { t: "17:35", a: "Depart for Madinah", tr: "SV 835", k: "air" },
+    { t: "21:40", a: "Arrive Madinah: immigration, baggage, customs", tr: "—", k: "air" },
+    { t: "22:40", a: "Sedan car to hotel", tr: "Sedan car", k: "move" },
+    { t: "23:10", a: "Arrive Madinah hotel, check in", tr: "—", k: "in" } ] },
+  { day: 1, where: "MD", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 2, where: "MD", items: [ { t: "14:20", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" } ] },
+  { day: 3, where: "MD", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 4, where: "MD", items: [ { t: "", a: "Free time (Friday)", tr: "—" } ] },
+  { day: 5, where: "MK", items: [
+    { t: "10:30", a: "Check out of Madinah, sedan car to Madinah train station", d: "Be in ihram before leaving.", tr: "Sedan car", k: "out" },
+    { t: "11:30", a: "At Madinah Haramain station", d: "Make umrah niyyah at the station.", tr: "—" },
+    { t: "12:30", a: "Haramain train to Makkah", tr: "Train", k: "train" },
+    { t: "14:50", a: "Arrive Makkah, sedan car straight to hotel", tr: "Sedan car", k: "in" },
+    { t: "", a: "First umrah", tr: "Walk" } ] },
+  { day: 6, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 7, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 8, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 9, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 10, where: "AIR", items: [
+    { t: "20:15", a: "Check out of Makkah hotel, sedan car to King Abdulaziz Airport, Jeddah", tr: "Sedan car", k: "out" },
+    { t: "22:15", a: "At Jeddah airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
+  { day: 11, where: "AIR", items: [
+    { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
+    { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
+];
 const TEMPLATES = {
   "MH-MK": { name: "Makkah first · 12D/10N", desc: "Makkah 6 nights + Madinah 4 nights", anchor: "KLIA departure date (Day 1)", days: TPL_MK },
   "SV-TF": { name: "Taif first · 12D/11N", desc: "Taif 1 + Makkah 6 + Madinah 4 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TF },
@@ -788,6 +817,7 @@ const TEMPLATES = {
   "MH30": { name: "MH 30 Nov · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · bus or train to Madinah", anchor: "KLIA departure date (Day 1)", days: TPL_M30 },
   "MH30-FIT": { name: "FIT MH 30 Nov · from Amman", desc: "Own flights via Jeddah · joins the group · train to Madinah", anchor: "Group's KLIA departure date (Day 1)", days: TPL_M30FIT },
   "MH30-T": { name: "MH 30 Nov · train to Madinah · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Haramain train 14:00", anchor: "KLIA departure date (Day 1)", days: TPL_M30T },
+  "SV30-FIT": { name: "FIT SV 30 Nov · Madinah first · 12D/11N", desc: "Madinah 5 + Makkah 6 nights · sedan car and train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_SV30F },
   "MH27": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus or train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27X },
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
