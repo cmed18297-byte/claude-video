@@ -471,13 +471,17 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .rtbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 600 .8rem inherit; font-family: inherit; cursor: pointer; }
 .rtbtn:hover { border-color: var(--accent); }
 .rtbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rtstage { position: relative; height: min(56vh, 460px); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--sunk); }
-.rtstage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.rthud { position: absolute; left: 12px; top: 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); font-weight: 700; font-size: .86rem; max-width: 70%; pointer-events: none; }
+.rtstage { position: relative; height: min(52vh, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--sunk); }
+.rthud { position: absolute; left: 12px; top: 12px; right: 12px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: var(--shadow); font-weight: 700; font-size: .9rem; width: fit-content; max-width: calc(100% - 24px); pointer-events: none; }
+.rthud small { display: block; font-weight: 600; font-size: .74rem; color: var(--muted); }
+.rtload { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: .85rem; }
+.l3 { position: absolute; left: 0; top: 0; z-index: 1; transform: translate(-50%, -130%); padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--fg); font-weight: 700; font-size: .72rem; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
+.l3.pass { font-weight: 600; opacity: .85; }
 .rtstops { list-style: none; margin: 0; padding: 0; }
-.rtstops li { display: grid; grid-template-columns: 3.6em 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem; transition: color .2s; }
+.rtstops li { display: grid; grid-template-columns: 4em 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .rtstops li b { font-variant-numeric: tabular-nums; }
 .rtstops li.pass { color: var(--muted); }
+.rtstops li.past { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--ok); }
 .rtstops li.on { color: var(--gold); font-weight: 700; }
 .sheet { width: 100%; max-width: 640px; background: var(--bg); border-radius: 20px; box-shadow: var(--shadow-lift); display: flex; flex-direction: column; gap: 14px; padding: 18px; animation: sheetIn .32s var(--ease); min-width: 0; }
 .sheet-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
@@ -1097,7 +1101,7 @@ function dayBlock(g, n, opts = {}) {
   const items = d.items.map((it, i) => { const dn = isDone(g.id, n, i); const tr = trTxt(it, g);
     return `<div class="cl-item ${dn ? "done" : ""}"><button class="tick sm ${S.pop === STATE_KEY(g.id, n, i) ? "pop" : ""}" aria-pressed="${dn}" aria-label="Mark done: ${esc(it.a)}" data-act="tick" data-g="${g.id}" data-n="${n}" data-i="${i}" ${S.readOnly ? "disabled" : ""}>✓</button>
       <div class="time ${it.t ? "" : "none"}">${it.t || "—"}</div>
-      <div style="min-width:0"><div class="ev-title">${esc(it.a)}</div>${routeBtn(it.a)}${kindChip(it.k) || tr ? `<div class="ev-meta" style="margin-top:3px">${kindChip(it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}</div>` : ""}</div></div>`; }).join("");
+      <div style="min-width:0"><div class="ev-title">${esc(it.a)}</div>${routeBtn(it.a, date)}${kindChip(it.k) || tr ? `<div class="ev-meta" style="margin-top:3px">${kindChip(it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}</div>` : ""}</div></div>`; }).join("");
   return `<article class="dayblock ${opts.today ? "today" : ""} ${opts.past ? "past" : ""}">
     <div class="dayhead"><div style="min-width:0">
       <div class="row" style="gap:6px">${opts.showGroup ? `<span class="chip grp">${esc(g.kod || g.nama)}</span>` : ""}<h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div>
@@ -1151,7 +1155,7 @@ function progList(date) {
       </button>
       ${open ? `<div class="hgbody">${list.map(e => { const dn = isDone(e.g.id, e.n, e.i); const tr = trTxt(e.it, e.g); const hotel = hotelFor(e.g, e.where);
         return `<div class="pg ${dn ? "done" : ""}"><div class="time ${e.it.t ? "" : "none"}">${e.it.t || "All day"}</div>
-          <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div>${routeBtn(e.it.a)}<div class="ev-meta">${kindChip(e.it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}${e.g.pax ? `<span>· ${esc(e.g.pax)} pax</span>` : ""}${hotel && e.it.k === "in" ? `<span>· ${esc(hotel)}</span>` : ""}</div>${e.it.d ? `<div class="ev-detail">${esc(e.it.d)}</div>` : ""}</div>
+          <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div>${routeBtn(e.it.a, date)}<div class="ev-meta">${kindChip(e.it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}${e.g.pax ? `<span>· ${esc(e.g.pax)} pax</span>` : ""}${hotel && e.it.k === "in" ? `<span>· ${esc(hotel)}</span>` : ""}</div>${e.it.d ? `<div class="ev-detail">${esc(e.it.d)}</div>` : ""}</div>
           <span class="st" aria-label="${dn ? "Done" : "Not done"}">✓</span></div>`; }).join("")}</div>` : ""}
     </div>`; }).join("")}</div>`;
 }
@@ -1214,7 +1218,7 @@ function viewHari() {
   const rows = events.map(e => { const done = isDone(e.g.id, e.n, e.i); const hotel = hotelFor(e.g, e.where); const tr = trTxt(e.it, e.g);
     return `<div class="ev ${done ? "done" : ""}">
       <div class="time ${e.it.t ? "" : "none"}">${e.it.t || "All day"}</div>
-      <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div>${routeBtn(e.it.a)}
+      <div style="min-width:0"><div class="ev-title">${esc(e.it.a)}</div>${routeBtn(e.it.a, date)}
         <div class="ev-meta"><span class="chip grp">${esc(e.g.kod || e.g.nama)}</span>${whereChip(e.where)}${kindChip(e.it.k)}<span>${esc(e.lbl)}</span>${tr ? `<span>· ${esc(tr)}</span>` : ""}${hotel ? `<span>· ${esc(hotel)}</span>` : ""}${e.g.pax ? `<span>· ${esc(e.g.pax)} pax</span>` : ""}</div>
         ${e.it.d ? `<div class="ev-detail">${esc(e.it.d)}</div>` : ""}</div>
       <button class="tick ${S.pop === STATE_KEY(e.g.id, e.n, e.i) ? "pop" : ""}" aria-pressed="${done}" aria-label="Mark done: ${esc(e.it.a)} (${esc(e.g.kod)})" data-act="tick" data-g="${e.g.id}" data-n="${e.n}" data-i="${e.i}" ${S.readOnly ? "disabled" : ""}>✓</button>
@@ -1834,7 +1838,7 @@ function viewJadual() {
             <span class="t2">${whereChip(d.where)}${date === today ? '<span class="chip ok">Today</span>' : ""}${sent ? '<span class="chip ok">Sent</span>' : date >= today ? '<span class="chip warn">Not sent</span>' : ""}<span>${doneN}/${d.items.length} done</span>${d.edited ? '<span class="chip move">Edited</span>' : ""}</span></span>
           <span class="rchev">${chev}</span>
         </button>
-        ${open && S.editDay === key ? dayEditor(g, n) : open ? `<div class="itbody">${hotel ? `<div class="ev-meta" style="margin:0 0 4px">${esc(hotel)}</div>` : ""}${d.items.map((it, i) => `<div class="itrow ${isDone(g.id, n, i) ? "done" : ""}"><span class="time ${it.t ? "" : "none"}">${it.t || "—"}</span><div style="min-width:0"><div class="ev-title">${esc(it.a)}</div>${routeBtn(it.a)}<div class="ev-meta" style="margin-top:3px">${kindChip(it.k)}${trTxt(it, g) ? `<span>${esc(trTxt(it, g))}</span>` : ""}${isDone(g.id, n, i) ? '<span class="chip ok">Done</span>' : ""}</div>${it.d ? `<div class="ev-detail">${esc(it.d)}</div>` : ""}</div></div>`).join("")}<div class="row" style="margin-top:8px"><button class="btn small" data-act="editDay" data-k="${key}" ${S.readOnly ? "disabled" : ""}>Edit this day</button></div></div>` : ""}
+        ${open && S.editDay === key ? dayEditor(g, n) : open ? `<div class="itbody">${hotel ? `<div class="ev-meta" style="margin:0 0 4px">${esc(hotel)}</div>` : ""}${d.items.map((it, i) => `<div class="itrow ${isDone(g.id, n, i) ? "done" : ""}"><span class="time ${it.t ? "" : "none"}">${it.t || "—"}</span><div style="min-width:0"><div class="ev-title">${esc(it.a)}</div>${routeBtn(it.a, date)}<div class="ev-meta" style="margin-top:3px">${kindChip(it.k)}${trTxt(it, g) ? `<span>${esc(trTxt(it, g))}</span>` : ""}${isDone(g.id, n, i) ? '<span class="chip ok">Done</span>' : ""}</div>${it.d ? `<div class="ev-detail">${esc(it.d)}</div>` : ""}</div></div>`).join("")}<div class="row" style="margin-top:8px"><button class="btn small" data-act="editDay" data-k="${key}" ${S.readOnly ? "disabled" : ""}>Edit this day</button></div></div>` : ""}
       </div>`; }).join("") : "";
     return `<article class="gcard" data-w="${w}">
       <button class="ghead" data-act="itToggle" data-id="${g.id}" aria-expanded="${isOpen}">
@@ -1925,8 +1929,8 @@ function renderLightbox() {
       ${assetsNs && !S.readOnly ? `<button class="btn small" data-act="delPhoto">Delete photo</button>` : ""}<button class="btn small" data-act="lbX">Close</button></div></div>`;
 }
 
-/* ---------- ziarah bus routes (animated map) ---------- */
-// Approximate coordinates; the roads between them are hand-drawn waypoints, not traced from a map.
+/* ---------- ziarah bus routes (3D map, bus placed by Makkah time) ---------- */
+// Approximate coordinates; the roads between them are hand-drawn waypoints, not traced from a map. Hills are sketched, not real elevation.
 const RT_P = { hotel: [21.4195, 39.8245, "Hotel Olayan Ajyad"], tsur: [21.3775, 39.8507, "Gua Tsur"], rahmah: [21.3549, 39.9842, "Arafah · Jabal Rahmah"],
   masyar: [21.3836, 39.9364, "Masy'aril Haram"], jiranah: [21.5622, 40.0456, "Masjid Ji'ranah"], hira: [21.4576, 39.8616, "Gua Hira"],
   hud: [21.4447, 39.6136, "Masjid Hudaibiyah"], tan: [21.4664, 39.8101, "Masjid Tan'eem"] };
@@ -1944,78 +1948,163 @@ const ROUTES = {
   hudaibiyah: { name: "Ziarah & miqat Hudaibiyah", stops: [
     { p: "hotel", t: "07:00", d: "Bus leaves" }, { p: "hud", d: "Miqat", via: RT_HUD_VIA },
     { p: "hotel", t: "12:00", d: "Back at hotel, same road", via: [...RT_HUD_VIA].reverse() }] },
-  taneem: { name: "Ziarah & miqat Tan'eem", stops: [
+  taneem: { name: "Ziarah & miqat Tan'eem", end: 10 * 60 + 30, stops: [
     { p: "hotel", t: "07:00", d: "Bus leaves" }, { p: "tan", d: "Miqat", via: RT_TAN_VIA },
     { p: "hotel", t: "12:00", d: "Back at hotel, same road", via: [...RT_TAN_VIA].reverse() }] },
 };
+const RT_START = 7 * 60, RT_END = 12 * 60, rtEnd = k => ROUTES[k].end || RT_END;
 function routeKey(a) { return /Ji.ranah/i.test(a || "") ? "jiranah" : /Hudaibi/i.test(a || "") ? "hudaibiyah" : /Tan.eem/i.test(a || "") ? "taneem" : ""; }
-function routeBtn(a) { const k = routeKey(a); return k ? `<button class="rtbtn" data-act="route" data-k="${k}"><svg viewBox="0 0 24 24"><path d="M5 18a2 2 0 1 0 0-.01M19 6a2 2 0 1 0 0-.01M7 18h8a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/></svg>Bus route</button>` : ""; }
-function rtSmooth(pts) { let d = "M" + pts[0].join(","); for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-  d += `C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; } return d; }
+function routeBtn(a, date) { const k = routeKey(a); return k ? `<button class="rtbtn" data-act="route" data-k="${k}" data-d="${esc(date || "")}"><svg viewBox="0 0 24 24"><path d="M5 18a2 2 0 1 0 0-.01M19 6a2 2 0 1 0 0-.01M7 18h8a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/></svg>Bus route</button>` : ""; }
+const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
+// Flat world coordinates (longest side 100) and leg lengths for a route.
+function rtGeo(k) {
+  const st = ROUTES[k].stops, all = st.flatMap(s => [RT_P[s.p], ...(s.via || [])]);
+  const lat0 = all.reduce((a, p) => a + p[0], 0) / all.length, kx = Math.cos(lat0 * Math.PI / 180);
+  const xs = all.map(p => p[1] * kx), zs = all.map(p => -p[0]); const mx = Math.min(...xs), Mx = Math.max(...xs), mz = Math.min(...zs), Mz = Math.max(...zs);
+  const sc = 100 / Math.max(Mx - mx, Mz - mz, .02), cx = (mx + Mx) / 2, cz = (mz + Mz) / 2; const w = p => [(p[1] * kx - cx) * sc, (-p[0] - cz) * sc];
+  const legs = []; for (let i = 1; i < st.length; i++) legs.push([RT_P[st[i - 1].p], ...(st[i].via || []), RT_P[st[i].p]].map(w));
+  const len = l => l.reduce((a, p, i) => i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+  return { st, w, legs, legL: legs.map(len), km: 111 / sc };
+}
+// Estimated schedule from 07:00 to 12:00: driving at about 30 km/h (+5 min a leg), the time left over spent at the stops (miqat three times as long).
+function rtSchedule(k) {
+  const { st, legL, km } = rtGeo(k); let drive = legL.map(l => l * km / 30 * 60 + 5); const dsum = drive.reduce((a, b) => a + b, 0), span = rtEnd(k) - RT_START;
+  if (dsum > span * .8) drive = drive.map(x => x * span * .8 / dsum);
+  const wt = st.map((s, i) => i === 0 || i === st.length - 1 || s.pass ? 0 : /Miqat/.test(s.d) ? 3 : 1), wsum = wt.reduce((a, b) => a + b, 0) || 1;
+  const spare = span - drive.reduce((a, b) => a + b, 0);
+  const arr = [], dep = []; let t = RT_START; st.forEach((s, i) => { if (i) t += drive[i - 1]; arr.push(t); t += spare * wt[i] / wsum; dep.push(t); });
+  return { arr, dep };
+}
+// Where the bus is at minute m of the given day: {leg, f} while driving, {stop} while waiting.
+function rtWhere(k, date) {
+  const { arr, dep } = rtSchedule(k), n = arr.length, today = todayStr(); const p = mkParts(); const m = +p.hour * 60 + +p.minute;
+  if (date && date < today) return { stop: n - 1, state: "done" };
+  if (date && date > today) return { stop: 0, state: "later" };
+  if (m < RT_START) return { stop: 0, state: "before", m };
+  if (m >= rtEnd(k)) return { stop: n - 1, state: "done", m };
+  for (let i = 0; i < n; i++) { if (m < arr[i]) return { leg: i, f: (m - dep[i - 1]) / (arr[i] - dep[i - 1]), state: "go", m }; if (m < dep[i]) return { stop: i, state: "at", m }; }
+  return { stop: n - 1, state: "done", m };
+}
+function routeStatus(k, date) {
+  const R = ROUTES[k], st = R.stops, x = rtWhere(k, date);
+  if (x.state === "later") return { t: "Not started", s: "Leaves Hotel Olayan Ajyad at 07:00 on " + fmtD(date) };
+  if (x.state === "before") return { t: "Waiting at the hotel", s: "Leaves at 07:00" };
+  if (x.state === "done") return { t: "Back at Hotel Olayan Ajyad", s: "Trip finished" };
+  if (x.state === "at") return { t: RT_P[st[x.stop].p][2], s: st[x.stop].d + " · now " + hm(x.m) };
+  return { t: "On the way to " + RT_P[st[x.leg].p][2], s: "Now " + hm(x.m) };
+}
+function routeSheet(k, date) { const R = ROUTES[k], { arr } = rtSchedule(k), x = rtWhere(k, date), stt = routeStatus(k, date);
+  const at = i => x.state === "done" ? "past" : x.state === "later" || x.state === "before" ? "" : (x.stop !== undefined ? (i < x.stop ? "past" : i === x.stop ? "on" : "") : (i < x.leg ? "past" : ""));
+  return `<div class="sheet-head"><div><h2>${esc(R.name)}</h2><div style="font-size:.78rem;color:var(--muted)">${date ? esc(fmtD(date)) + " · " : ""}Bus from Hotel Olayan Ajyad · 07:00 to about ${hm(rtEnd(k))}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+    <div class="rtstage" id="rtstage"><div class="rthud" id="rthud"><small>${esc(stt.s)}</small>${esc(stt.t)}</div><div id="rtlbl"></div><div class="rtload" id="rtload">Loading 3D map…</div></div>
+    <ul class="rtstops">${R.stops.map((s, i) => `<li class="${s.pass ? "pass " : ""}${at(i)}"><b>${i === 0 ? "07:00" : i === R.stops.length - 1 ? "~" + hm(rtEnd(k)) : "~" + hm(Math.round(arr[i] / 5) * 5)}</b><span>${esc(RT_P[s.p][2])} · ${esc(s.d)}</span></li>`).join("")}</ul>
+    <div style="font-size:.76rem;color:var(--muted)">The bus position follows Makkah time on an estimated schedule. Map is a sketch: places are approximate and roads and hills are drawn by hand.</div>`; }
+let THREE_P = null;
+function loadThree() { if (window.THREE) return Promise.resolve(window.THREE); if (THREE_P) return THREE_P;
+  THREE_P = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; sc.onload = () => res(window.THREE); sc.onerror = () => { THREE_P = null; rej(new Error("3D library did not load")); }; document.head.appendChild(sc); });
+  return THREE_P; }
 let RT = null;
-function routeSheet(k) { const R = ROUTES[k];
-  return `<div class="sheet-head"><div><h2>${esc(R.name)}</h2><div style="font-size:.78rem;color:var(--muted)">Bus from Hotel Olayan Ajyad · leaves 07:00 · back about 12:00</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
-    <div class="rtstage" id="rtstage"><svg id="rtsvg" role="img" aria-label="Animated bus route for ${esc(R.name)}"></svg><div class="rthud" id="rthud">${esc(RT_P.hotel[2])}</div></div>
-    <ul class="rtstops">${R.stops.map((s, i) => `<li id="rtli${i}" class="${s.pass ? "pass" : ""}"><b>${s.t || ""}</b><span>${esc(RT_P[s.p][2])} · ${esc(s.d)}</span></li>`).join("")}</ul>
-    <div style="font-size:.76rem;color:var(--muted)">Map is a sketch: places are approximate and roads are drawn by hand.</div>`; }
-function routeStart(k) {
-  const stage = document.getElementById("rtstage"), svg = document.getElementById("rtsvg"); if (!stage) return;
-  const R = ROUTES[k], st = R.stops, W = stage.clientWidth, H = stage.clientHeight, NS = "http://www.w3.org/2000/svg";
-  const all = st.flatMap(s => [RT_P[s.p], ...(s.via || [])]); const lat0 = all.reduce((a, p) => a + p[0], 0) / all.length, kx = Math.cos(lat0 * Math.PI / 180);
-  const xs = all.map(p => p[1] * kx), ys = all.map(p => -p[0]); const mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
-  const padX = W < 480 ? 34 : 70, padT = 70, padB = 44;
-  const sc = Math.min((W - padX * 2) / Math.max(Mx - mx, .01), (H - padT - padB) / Math.max(My - my, .01));
-  const ox = (W - (Mx - mx) * sc) / 2, oy = padT + ((H - padT - padB) - (My - my) * sc) / 2;
-  const proj = p => [ox + (p[1] * kx - mx) * sc, oy + (-p[0] - my) * sc];
-  let g = "", seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 18; i++) { const r = 18 + rnd() * 60; g += `<ellipse cx="${rnd() * W}" cy="${rnd() * H}" rx="${r * 1.4}" ry="${r}" style="fill:var(--surface)" opacity=".7"/>`; }
-  ["tsur", "hira", "rahmah"].forEach(h => { const [x, y] = proj(RT_P[h]); if (x < -40 || x > W + 40 || y < -40 || y > H + 40) return; for (let r = 1; r <= 4; r++) g += `<ellipse cx="${x}" cy="${y}" rx="${r * 9}" ry="${r * 6.5}" fill="none" style="stroke:var(--brass)" stroke-opacity="${.55 - r * .1}" stroke-width="1.2"/>`; });
-  const legs = []; for (let i = 1; i < st.length; i++) legs.push(rtSmooth([RT_P[st[i - 1].p], ...(st[i].via || []), RT_P[st[i].p]].map(proj)));
-  const roadD = legs.join(" "); g += `<path d="${roadD}" fill="none" style="stroke:var(--line)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
-  g += `<path id="rtglow" fill="none" style="stroke:var(--gold)" stroke-opacity=".22" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path id="rttrail" fill="none" style="stroke:var(--gold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const seen = {}; st.forEach((s, i) => { if (seen[s.p]) return; seen[s.p] = 1; const [x, y] = proj(RT_P[s.p]); const left = x > W * .6;
-    const tx = left ? x - 13 : x + 13, an = left ? "end" : "start", halo = "paint-order:stroke;stroke:var(--sunk);stroke-width:5px;fill:var(--fg)";
-    g += `<circle cx="${x}" cy="${y}" r="${s.pass ? 5 : 8}" style="fill:var(--sunk);stroke:var(--fg)" stroke-width="${s.pass ? 2 : 3}"/>
-      <text x="${tx}" y="${y - 10}" text-anchor="${an}" font-size="${W < 480 ? 12.5 : 14}" font-weight="${s.pass ? 500 : 800}" style="${halo}">${esc(RT_P[s.p][2])}${s.pass ? " (pass)" : ""}</text>`;
-    if (s.p === "hotel") g += `<text x="${tx}" y="${y + 8}" text-anchor="${an}" font-size="12" style="${halo};opacity:.75">07:00 → 12:00</text>`; });
-  g += `<g id="rtbus"><circle r="16" style="fill:var(--gold);stroke:var(--sunk)" stroke-width="3"/><rect x="-9" y="-8" width="18" height="13" rx="3" style="fill:var(--sunk)"/>
-    <rect x="-7" y="-6" width="6" height="5" rx="1" style="fill:var(--gold)"/><rect x="1" y="-6" width="6" height="5" rx="1" style="fill:var(--gold)"/><circle cx="-5" cy="7" r="2.3" style="fill:var(--sunk)"/><circle cx="5" cy="7" r="2.3" style="fill:var(--sunk)"/></g>`;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = g;
-  const meas = legs.map(d => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("visibility", "hidden"); svg.appendChild(p); return { el: p, L: p.getTotalLength(), d }; });
-  const tl = []; let at = 0;
-  st.forEach((s, i) => { if (i > 0) { const m = meas[i - 1]; const dur = Math.max(1.1, m.L / Math.max(W, H) * 4.2); tl.push({ go: 1, i, from: at, to: at + dur, m }); at += dur; }
-    const hold = s.pass ? .3 : i === 0 || i === st.length - 1 ? .9 : 1.3; tl.push({ go: 0, i, from: at, to: at + hold }); at += hold; });
-  const total = at + 1.2, t0 = performance.now(), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
-  const bus = document.getElementById("rtbus"), trail = document.getElementById("rttrail"), glow = document.getElementById("rtglow"), hud = document.getElementById("rthud");
-  if (RT) cancelAnimationFrame(RT.raf);
-  RT = { k, raf: 0 };
-  const frame = now => {
-    if (!document.getElementById("rtstage")) { RT = null; return; }
-    const e = still ? total - 1.2 : ((now - t0) / 1000) % total; let cur = tl[tl.length - 1], f = 1;
-    for (const s of tl) if (e < s.to) { cur = s; f = (e - s.from) / (s.to - s.from); break; }
-    let pt, d = "";
-    if (cur.go) { pt = cur.m.el.getPointAtLength(ease(f) * cur.m.L); hud.textContent = "On the way to " + RT_P[st[cur.i].p][2]; }
-    else { const m = meas[Math.max(0, cur.i - 1)]; pt = m.el.getPointAtLength(cur.i === 0 ? 0 : m.L); hud.textContent = RT_P[st[cur.i].p][2] + " · " + st[cur.i].d; }
-    const doneTo = cur.go ? cur.i - 1 : cur.i; for (let j = 0; j < doneTo; j++) d += meas[j].d + " ";
-    if (cur.go) { const n = Math.max(2, Math.round(cur.m.L / 6)); for (let q = 0; q <= n; q++) { const r = cur.m.el.getPointAtLength(ease(f) * cur.m.L * q / n); d += (q ? "L" : "M") + r.x + "," + r.y; } }
-    trail.setAttribute("d", d); glow.setAttribute("d", d); bus.setAttribute("transform", `translate(${pt.x},${pt.y})`);
-    st.forEach((_, i) => { const li = document.getElementById("rtli" + i); if (li) li.classList.toggle("on", cur.i === i); });
-    if (!still) RT.raf = requestAnimationFrame(frame);
-  };
-  RT.raf = requestAnimationFrame(frame);
+function routeStop() { if (RT) { cancelAnimationFrame(RT.raf); clearInterval(RT.tick); try { RT.renderer.dispose(); RT.renderer.forceContextLoss(); } catch (e) {} RT = null; } }
+function routeStart(k, date) {
+  routeStop();
+  loadThree().then(THREE => { const stage = document.getElementById("rtstage"); if (!stage || !(S.sheet && S.sheet.type === "route")) return; rt3d(THREE, stage, k, date); })
+    .catch(() => { const l = document.getElementById("rtload"); if (l) l.textContent = "The 3D map needs internet the first time. The stop list below still shows where the bus is."; });
+}
+function rt3d(THREE, stage, k, date) {
+  const dark = (() => { const c = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); const m = c.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i); return m ? (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) < 300 : true; })();
+  const c = dark ? { sky: "#0d4a3c", fog: "#062a22", low: "#0b3b30", high: "#3f8a6f", peak: "#9fcfb6", road: "#0a2e26", route: "#e2b45f", bus: "#e2b45f", bldg: "#eaf6f1" }
+    : { sky: "#f6e2bd", fog: "#ecd3a6", low: "#e3c595", high: "#a8724a", peak: "#7a4f33", road: "#4f4238", route: "#0b8f72", bus: "#ffffff", bldg: "#fff7ea" };
+  const W = stage.clientWidth, H = stage.clientHeight, { st, w, legs, legL } = rtGeo(k);
+  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { const l = document.getElementById("rtload"); if (l) l.textContent = "This phone can't show the 3D map. The stop list below still shows where the bus is."; return; }
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
+  renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block"; stage.prepend(renderer.domElement);
+  const ld = document.getElementById("rtload"); if (ld) ld.remove();
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(c.sky); scene.fog = new THREE.Fog(c.fog, 170, 420);
+  const camera = new THREE.PerspectiveCamera(45, W / H, .5, 900);
+  // smooth legs in world space
+  const curves = legs.map(l => new THREE.CatmullRomCurve3(l.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "centripetal"));
+  const route = curves.flatMap(cv => cv.getSpacedPoints(Math.max(20, Math.round(cv.getLength() * 1.5))).map(v => [v.x, v.z]));
+  const rs = route.filter((_, i) => i % 2 === 0);
+  let seed = 21; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const hills = []; st.forEach(s => { if (/Gua|Jabal/.test(RT_P[s.p][2])) { const [x, z] = w(RT_P[s.p]); hills.push([x + 4, z - 4, s.p === "rahmah" ? 3.5 : 9, s.p === "rahmah" ? 3 : 5]); } });
+  for (let i = 0; i < 150; i++) hills.push([(rnd() - .5) * 300, (rnd() - .5) * 300, 1.5 + rnd() * 4.5, 3 + rnd() * 8]);
+  const height = (x, z) => { let m = 1e9; for (const q of rs) { const d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < m) m = d; } const t = Math.min(1, Math.max(0, (Math.sqrt(m) - 2.2) / 11));
+    let h = 0; for (const [hx, hz, hh, hr] of hills) h += hh * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (2 * hr * hr)); return h * t * t * (3 - 2 * t); };
+  const N = 140, geo = new THREE.PlaneGeometry(320, 320, N, N); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = [], cl = new THREE.Color(c.low), chi = new THREE.Color(c.high), cpk = new THREE.Color(c.peak), tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const h = height(pos.getX(i), pos.getZ(i)); pos.setY(i, h); tmp.copy(cl).lerp(chi, Math.min(1, h / 5)); if (h > 5) tmp.lerp(cpk, Math.min(1, (h - 5) / 5)); col.push(tmp.r, tmp.g, tmp.b); }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true })); ground.receiveShadow = true; scene.add(ground);
+  const rv = [], ri = []; route.forEach((q, i) => { const a = route[Math.max(0, i - 1)], b = route[Math.min(route.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    rv.push(q[0] - dz * 1.3, .06, q[1] + dx * 1.3, q[0] + dz * 1.3, .06, q[1] - dx * 1.3); if (i) { const j = i * 2; ri.push(j - 2, j - 1, j, j - 1, j + 1, j); } });
+  const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rv, 3)); rg.setIndex(ri); rg.computeVertexNormals();
+  scene.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: c.road, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
+  const gold = new THREE.MeshStandardMaterial({ color: "#e2b45f", roughness: .35, metalness: .35 }), white = new THREE.MeshStandardMaterial({ color: c.bldg, roughness: .7 });
+  const lblBox = document.getElementById("rtlbl"), labels = [], seen = {};
+  st.forEach(s => { if (seen[s.p]) return; seen[s.p] = 1; const [x, z] = w(RT_P[s.p]), g = new THREE.Group(), nm = RT_P[s.p][2]; g.position.set(x, 0, z); let top = 1.2;
+    if (s.p === "hotel") { const b = new THREE.Mesh(new THREE.BoxGeometry(3, 7, 3), white); b.position.y = 3.5; b.castShadow = true; g.add(b); const r = new THREE.Mesh(new THREE.BoxGeometry(3.3, .5, 3.3), gold); r.position.y = 7.2; g.add(r);
+      for (let q = 0; q < 4; q++) { const wv = new THREE.Mesh(new THREE.BoxGeometry(3.05, .35, 3.05), new THREE.MeshStandardMaterial({ color: "#e2b45f", emissive: "#e2b45f", emissiveIntensity: .6 })); wv.position.y = 1.6 + q * 1.4; g.add(wv); } top = 8.4; }
+    else if (/^Masjid/.test(nm)) { const base = new THREE.Mesh(new THREE.BoxGeometry(4, 1.6, 4), white); base.position.y = .8; base.castShadow = true; g.add(base);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), gold); dome.position.y = 1.6; dome.castShadow = true; g.add(dome);
+      const mi = new THREE.Mesh(new THREE.CylinderGeometry(.25, .32, 6, 10), white); mi.position.set(1.7, 3, 1.7); mi.castShadow = true; g.add(mi);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(.4, 1, 10), gold); cap.position.set(1.7, 6.4, 1.7); g.add(cap); top = 7.4; }
+    else if (!s.pass) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 3.4, 6), white); pole.position.y = 1.7; g.add(pole); const fl = new THREE.Mesh(new THREE.BoxGeometry(1.4, .8, .06), gold); fl.position.set(.7, 3, 0); g.add(fl); top = 3.8; }
+    else { const r = new THREE.Mesh(new THREE.TorusGeometry(.9, .15, 8, 24), gold); r.rotation.x = Math.PI / 2; r.position.y = .3; g.add(r); }
+    scene.add(g); const d = document.createElement("div"); d.className = "l3" + (s.pass ? " pass" : ""); d.textContent = nm; lblBox.appendChild(d); labels.push({ el: d, v: new THREE.Vector3(x, top, z) }); });
+  // the part already driven, as a tube
+  const all3 = route.map(q => new THREE.Vector3(q[0], .6, q[1])).filter((v, i, a) => !i || v.distanceTo(a[i - 1]) > .05);
+  const path = new THREE.CurvePath(); for (let i = 1; i < all3.length; i++) path.add(new THREE.LineCurve3(all3[i - 1], all3[i]));
+  const TS = Math.min(1600, all3.length * 2), RS = 6, tube = new THREE.TubeGeometry(path, TS, .55, RS, false);
+  scene.add(new THREE.Mesh(tube, new THREE.MeshStandardMaterial({ color: c.route, emissive: c.route, emissiveIntensity: .55, roughness: .4 })));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2, 40), new THREE.MeshBasicMaterial({ color: c.route, transparent: true, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
+  const bus = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: c.bus, roughness: .45, metalness: .2 }), dk = new THREE.MeshStandardMaterial({ color: "#14221d", roughness: .3 });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; bus.add(o); return o; };
+  add(new THREE.BoxGeometry(1.3, 1.25, 3.6), bm, 0, .95, 0); add(new THREE.BoxGeometry(1.34, .42, 3.1), dk, 0, 1.15, -.1); add(new THREE.BoxGeometry(1.1, .6, .05), dk, 0, 1.1, 1.81);
+  add(new THREE.BoxGeometry(1.34, .12, 3.62), new THREE.MeshStandardMaterial({ color: "#e2b45f" }), 0, .62, 0);
+  [[-.55, 1.1], [.55, 1.1], [-.55, -1.1], [.55, -1.1]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(.3, .3, .25, 14), dk, x, .32, z).rotation.z = Math.PI / 2; });
+  bus.scale.setScalar(2.2); scene.add(bus);
+  scene.add(new THREE.HemisphereLight(c.sky, c.low, .75));
+  const sun = new THREE.DirectionalLight("#fff1d6", 1.15); sun.position.set(60, 90, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, near: 1, far: 400 }); scene.add(sun);
+  // place the bus by Makkah time (rechecked every 20 s)
+  const tot = legL.reduce((a, b) => a + b, 0), stopU = []; let acc = 0; st.forEach((_, i) => { stopU.push(acc / tot); if (i < legL.length) acc += legL[i]; });
+  let u = 0, atStop = false;
+  const place = () => { const x = rtWhere(k, date); atStop = x.state === "at";
+    u = x.leg !== undefined ? stopU[x.leg - 1] + (stopU[x.leg] - stopU[x.leg - 1]) * Math.min(1, Math.max(0, x.f)) : stopU[x.stop];
+    const uu = Math.min(.9999, Math.max(0, u)), p = path.getPointAt(uu); let tg = path.getTangentAt(Math.min(.999, Math.max(.001, uu)));
+    bus.position.set(p.x, .05, p.z); bus.lookAt(p.x + tg.x, .05, p.z + tg.z);
+    tube.setDrawRange(0, x.state === "later" || x.state === "before" ? 0 : Math.floor(uu * TS) * RS * 6);
+    const s = routeStatus(k, date), hud = document.getElementById("rthud"); if (hud) hud.innerHTML = `<small>${esc(s.s)}</small>${esc(s.t)}`; };
+  place();
+  // camera: a slow, gentle sway over the whole route, leaning toward the bus
+  // line the long side of the route up with the long side of the screen
+  const lx = labels.map(l => l.v.x), lz = labels.map(l => l.v.z), wide = Math.max(...lx) - Math.min(...lx) > Math.max(...lz) - Math.min(...lz);
+  const a0 = wide === (W < H) ? Math.PI / 2 + .25 : .25;
+  const t0 = performance.now(), v = new THREE.Vector3(), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frame = now => { if (!document.getElementById("rtstage")) { routeStop(); return; }
+    const t = still ? 0 : (now - t0) / 1000, a = a0 + Math.sin(t * .12) * .3, look = bus.position.clone().multiplyScalar(.15);
+    // pull the camera back until every stop fits on screen
+    let dist = RT.dist || 90;
+    for (let it = 0; it < 12; it++) { camera.position.set(look.x + Math.sin(a) * dist * .5, dist * .9, look.z + Math.cos(a) * dist * .5); camera.lookAt(look); camera.updateMatrixWorld();
+      const out = labels.some(l => { v.copy(l.v).project(camera); return Math.abs(v.x) > .7 || v.y > .6 || v.y < -.88; }); if (!out) break; dist *= 1.08; }
+    RT.dist = Math.max(40, dist * .97);
+    if (atStop) { const ph = (t * .8) % 1; ring.visible = true; ring.position.set(bus.position.x, .25, bus.position.z); ring.scale.setScalar(1 + ph * 2.5); ring.material.opacity = 1 - ph; } else ring.visible = false;
+    renderer.render(scene, camera);
+    labels.forEach(l => { v.copy(l.v).project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; l.el.style.opacity = vis ? 1 : 0; l.el.style.left = ((v.x + 1) / 2 * W) + "px"; l.el.style.top = ((1 - v.y) / 2 * H) + "px"; });
+    if (RT && !still) RT.raf = requestAnimationFrame(frame); };
+  RT = { renderer, raf: requestAnimationFrame(frame), tick: setInterval(place, 20000) };
 }
 function renderSheet(force) {
   const el = document.getElementById("sheet"); const sh = S.sheet;
   document.getElementById("searchFab").hidden = !!sh;
   if (!sh) { el.innerHTML = ""; el.dataset.key = ""; document.body.style.overflow = ""; return; }
   document.body.style.overflow = "hidden";
-  const key = sh.type + ":" + (sh.id || "");
+  const key = sh.type + ":" + (sh.id || "") + ":" + (sh.d || "");
   if (sh.type === "search") {
     if (el.dataset.key !== key) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Search pilgrims"><div class="sheet-head"><h2>Find a pilgrim</h2><button class="btn small ghost" data-act="closeSheet">Close</button></div><input id="sq" type="search" placeholder="Name, room no. or UM code" value="${esc(S.sq)}" autocomplete="off"><div class="sres" id="sres"></div></div></div>`; el.dataset.key = key; setTimeout(() => document.getElementById("sq")?.focus(), 30); }
     document.getElementById("sres").innerHTML = searchResults(); return;
   }
-  if (sh.type === "route") { if (el.dataset.key !== key) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Bus route">${routeSheet(sh.id)}</div></div>`; el.dataset.key = key; requestAnimationFrame(() => routeStart(sh.id)); } return; }
+  if (sh.type === "route") { if (el.dataset.key !== key) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Bus route">${routeSheet(sh.id, sh.d)}</div></div>`; el.dataset.key = key; requestAnimationFrame(() => routeStart(sh.id, sh.d)); } return; }
   if (sh.type === "person") { if (el.dataset.key !== key || force) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Pilgrim">${personSheet(sh.id)}</div></div>`; el.dataset.key = key; } return; }
   if (sh.type === "report") {
     const base = S.view === "home" ? (S.homeDate || todayStr()) : S.date; const tmr = addDays(base, 1);
@@ -2090,7 +2179,7 @@ document.addEventListener("click", async e => {
   if (act === "openSearch") { S.sheet = { type: "search" }; renderSheet(); return; }
   if (act === "closeSheet") { S.sheet = null; renderSheet(); return; }
   if (act === "person") { S.sheet = { type: "person", id: b.dataset.pid }; renderSheet(true); return; }
-  if (act === "route") { S.sheet = { type: "route", id: b.dataset.k }; renderSheet(); return; }
+  if (act === "route") { S.sheet = { type: "route", id: b.dataset.k, d: b.dataset.d || todayStr() }; renderSheet(); return; }
   if (act === "report") { S.sheet = { type: "report" }; renderSheet(); return; }
   if (act === "copyMsg") { const t = document.getElementById("msg-" + b.dataset.i); try { await navigator.clipboard.writeText(t.value); toast("Message copied"); } catch (err) { t.focus(); t.select(); toast("Long-press the text to copy it"); } return; }
   if (act === "sentOnly") {
