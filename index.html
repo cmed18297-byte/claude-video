@@ -507,6 +507,8 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .rbn-veh .bb, .rbn-veh .wh, .rbn-veh .pf, .rbn-veh .sl, .rbn-veh .bb circle { animation: none !important; } }
 .rbn-now { display: flex; align-items: flex-start; gap: 7px; font-size: .78rem; line-height: 1.3; }
 .rbn-now small { display: block; font-size: .7rem; opacity: .8; }
+.rbn-tag { display: inline-block; margin: 0 6px 2px 0; padding: 1px 7px; border-radius: 999px; background: #e2b45f; color: #041d17; font-style: normal; font-weight: 700; font-size: .66rem; vertical-align: 1px; }
+.rbn-mid { position: absolute; left: 56%; top: 16px; transform: translateX(-50%); font-size: .66rem; font-weight: 700; opacity: .7; white-space: nowrap; }
 .rbn-now .rbn-dot { margin-top: 5px; }
 .cl-item .rbn { margin-left: -102px; }
 .ev .rbn { margin-left: -74px; margin-right: -56px; }
@@ -2068,9 +2070,9 @@ function trainModel(g, n, date) {
   const t2 = mins(tr.t), t3 = mins(arr && arr.t); if (t2 === null || t3 === null) return null;
   const t0 = first && mins(first.t) !== null ? mins(first.t) : t2 - 90, t1 = atSt && mins(atSt.t) !== null ? mins(atSt.t) : Math.min(t2 - 15, t0 + 45), t3b = t3 + 15, t4 = t3 + 45;
   const car = first && /sedan|car/i.test(first.a + " " + (first.tr || "")) ? "car" : "bus", startNm = first && /check out/i.test(first.a) ? "Hotel" : pre.some(it => it.k === "air") ? "Airport" : "Start";
-  const X = [0, .22, .78, 1];
-  const stops = [{ x: 0, icon: startNm === "Hotel" ? "hotel" : "plane", label: startNm, time: hm(t0) }, { x: .22, icon: "station", label: from + " stn", time: hm(t2), up: true },
-    { x: .78, icon: "station", label: to + " stn", time: hm(t3), up: true }, { x: 1, icon: "hotel", label: "Hotel", time: "~" + hm(t4) }];
+  const X = [0, .27, .76, 1];
+  const stops = [{ x: 0, icon: startNm === "Hotel" ? "hotel" : "plane", label: startNm, time: hm(t0) }, { x: X[1], icon: "station", label: from + " stn", time: hm(t2), up: true },
+    { x: X[2], icon: "station", label: to + " stn", time: hm(t3), up: true }, { x: 1, icon: "hotel", label: "Hotel", time: "~" + hm(t4) }];
   const today = todayStr(), m = nowMin(); let pos = 0, veh = "bus", state = "before", st;
   const via = car === "car" ? "Sedan car" : "Bus";
   if (date < today || (date === today && m >= t4)) { pos = 1; state = "done"; st = { t: "At the " + to + " hotel", s: "Trip finished" }; }
@@ -2083,9 +2085,32 @@ function trainModel(g, n, date) {
   else { state = "go"; pos = X[2] + (1 - X[2]) * (m - t3b) / Math.max(1, t4 - t3b); st = { t: `${via} to the ${to} hotel`, s: "Now " + hm(m) }; }
   return { stops, segs: [{ a: 0, b: X[1], type: "road" }, { a: X[1], b: X[2], type: "rail" }, { a: X[2], b: 1, type: "road" }], pos, fill: state === "done" ? 1 : state === "go" || state === "at" ? pos : 0, veh, state, status: st, rail: [X[1], X[2]] };
 }
-function ribbonModel(k, date, g, n) { return k === "train" ? (g && n !== undefined ? trainModel(g, n, date) : null) : ziarahModel(k, date); }
+// Long-distance bus (447 km) between Makkah and Madinah; Madinah to Makkah stops at the Bir Ali miqat.
+function coachModel(g, n, date) {
+  const items = (tplOf(g)[n] || {}).items || [], ci = items.findIndex(it => /447 km/.test(it.a)); if (ci < 0) return null;
+  const it = items[ci], toMk = /for Makkah|to Makkah/i.test(it.a), from = toMk ? "Madinah" : "Makkah", to = toMk ? "Makkah" : "Madinah";
+  const arr = items.slice(ci + 1).find(x => /^Arrive/i.test(x.a) && !/train passengers/i.test(x.a));
+  const t0 = mins(it.t); if (t0 === null) return null; const t4 = arr && mins(arr.t) !== null ? mins(arr.t) : t0 + 360;
+  const bir = toMk, tb1 = t0 + 20, tb2 = t0 + 50, X = bir ? .12 : 0;
+  const stops = [{ x: 0, icon: "hotel", label: "Hotel", time: hm(t0) }];
+  if (bir) stops.push({ x: X, icon: "mosque", label: "Bir Ali", up: true, name: "Bir Ali (miqat)" });
+  stops.push({ x: 1, icon: "hotel", label: "Hotel", time: "~" + hm(t4) });
+  const today = todayStr(), m = nowMin(); let pos = 0, state = "before", st;
+  if (date < today || (date === today && m >= t4)) { pos = 1; state = "done"; st = { t: "At the " + to + " hotel", s: "Trip finished" }; }
+  else if (date > today) { state = "later"; st = { t: "Not started", s: `Bus leaves at ${hm(t0)} on ${fmtD(date)} · 447 km` }; }
+  else if (m < t0) st = { t: "Waiting at the " + from + " hotel", s: `Bus leaves at ${hm(t0)} · arrives ~${hm(t4)}` };
+  else if (bir && m < tb1) { state = "go"; pos = X * (m - t0) / (tb1 - t0); st = { t: "Bus to Bir Ali", s: "Now " + hm(m) }; }
+  else if (bir && m < tb2) { state = "at"; pos = X; st = { t: "At Bir Ali", s: "Miqat: make umrah niyyah · now " + hm(m) }; }
+  else { state = "go"; const s0 = bir ? tb2 : t0; pos = X + (1 - X) * (m - s0) / Math.max(1, t4 - s0); st = { t: "Bus to " + to + " (447 km)", s: `Arrives ~${hm(t4)} · now ${hm(m)}` }; }
+  return { stops, segs: [{ a: 0, b: 1, type: "road" }], pos, fill: state === "done" ? 1 : state === "go" || state === "at" ? pos : 0, veh: "bus", state, status: st, mid: "447 km" };
+}
+// When one day has both, label each ribbon with who it is for.
+function bothWays(g, n) { const items = (tplOf(g)[n] || {}).items || []; return items.some(it => it.k === "train") && items.some(it => /447 km/.test(it.a)); }
+function ribbonModel(k, date, g, n) {
+  if (k === "train" || k === "coach") { if (!g || n === undefined) return null; const M = k === "train" ? trainModel(g, n, date) : coachModel(g, n, date); if (M && bothWays(g, n)) M.tag = k === "train" ? "Train passengers" : "Bus passengers"; return M; }
+  return ziarahModel(k, date); }
 function routeRibbon(it, date, g, n) {
-  const k = it && it.k === "train" ? "train" : routeKey(it && it.a); if (!k) return "";
+  const k = it && it.k === "train" ? "train" : it && /447 km/.test(it.a) ? "coach" : routeKey(it && it.a); if (!k) return "";
   const M = ribbonModel(k, date, g, n); if (!M) return "";
   return `<div class="rbn" data-k="${k}" data-d="${esc(date || "")}" data-g="${esc(g ? g.id : "")}" data-n="${n === undefined ? "" : n}">${ribbonHTML(M)}</div>`;
 }
@@ -2099,9 +2124,9 @@ function ribbonHTML(M) {
     return `<span class="rbn-stop ${o.icon ? "" : "dot"} ${passed ? "on" : ""}" style="left:${L}%" title="${esc(o.name || o.label || "")}">${o.icon ? RB_IC[o.icon] : ""}</span>` +
       (o.label ? `<span class="rbn-lab ${o.up ? "up" : ""} ${edge}" style="left:${L}%">${esc(o.label)}${o.time ? `<b>${esc(o.time)}</b>` : ""}</span>` : ""); }).join("");
   const segs = M.segs.map(sg => `<i class="rbn-seg ${sg.type}" style="left:${sg.a * 100}%;width:${(sg.b - sg.a) * 100}%"></i>`).join("");
-  return `<div class="rbn-line">${segs}<i class="rbn-fill" style="width:${M.fill * 100}%"></i>${stops}
+  return `<div class="rbn-line">${segs}${M.mid ? `<span class="rbn-mid">${esc(M.mid)}</span>` : ""}<i class="rbn-fill" style="width:${M.fill * 100}%"></i>${stops}
       ${M.state === "done" ? "" : `<span class="rbn-veh ${M.veh} ${M.state === "go" ? "go" : M.state === "at" ? "at" : ""}" style="left:${M.pos * 100}%;margin-left:${vehShift(M)}px">${M.veh === "train" ? TRAIN_SIDE : BUS_SIDE}</span>`}</div>
-    <div class="rbn-now">${live ? '<span class="rbn-dot"></span>' : ""}<span><b>${esc(M.status.t)}</b><small>${esc(M.status.s)}</small></span></div>`;
+    <div class="rbn-now">${live ? '<span class="rbn-dot"></span>' : ""}<span>${M.tag ? `<em class="rbn-tag">${esc(M.tag)}</em>` : ""}<b>${esc(M.status.t)}</b><small>${esc(M.status.s)}</small></span></div>`;
 }
 setInterval(() => document.querySelectorAll(".rbn").forEach(el => { const g = el.dataset.g ? gById(el.dataset.g) : null; const M = ribbonModel(el.dataset.k, el.dataset.d, g, el.dataset.n === "" ? undefined : +el.dataset.n); if (M) { const h = ribbonHTML(M); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } }), 30000);
 
