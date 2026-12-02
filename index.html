@@ -507,6 +507,17 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .rbn-veh .bb, .rbn-veh .wh, .rbn-veh .pf, .rbn-veh .sl, .rbn-veh .bb circle { animation: none !important; } }
 .rbn-now { display: flex; align-items: flex-start; gap: 7px; font-size: .78rem; line-height: 1.3; }
 .rbn-now small { display: block; font-size: .7rem; opacity: .8; }
+.pray { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); }
+.pray-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: .86rem; margin-bottom: 8px; }
+.pray-h span { color: var(--gold); font-weight: 700; font-size: .8rem; }
+.pray-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.pc { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; border-radius: 10px; background: var(--sunk); }
+.pc span { font-size: .66rem; color: var(--muted); font-weight: 600; }
+.pc b { font-size: .86rem; font-variant-numeric: tabular-nums; }
+.pc.sun { background: transparent; }
+.pc.past { opacity: .5; }
+.pc.next { background: var(--gold-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.pc.next span, .pc.next b { color: var(--gold); }
 .rbn-tag { display: inline-block; margin: 0 6px 2px 0; padding: 1px 7px; border-radius: 999px; background: #e2b45f; color: #041d17; font-style: normal; font-weight: 700; font-size: .66rem; vertical-align: 1px; }
 .rbn-mid { position: absolute; left: 56%; top: 16px; transform: translateX(-50%); font-size: .66rem; font-weight: 700; opacity: .7; white-space: nowrap; }
 .rbn-now .rbn-dot { margin-top: 5px; }
@@ -974,6 +985,61 @@ function prog(gid) { const p = S.progress[gid] || {}; if (p.done || p.sent) retu
 function isDone(gid, day, i) { return !!prog(gid).done[pKey(gid, day, i)]; }
 function isSent(gid, n) { return !!prog(gid).sent["d" + n]; }
 function isActive(g) { return !g.arkib; }
+// Group has flown home (or was archived by hand).
+function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai"); }
+
+/* ---------- backup: everything in one Excel file, built on the phone ---------- */
+let XLSX_P = null;
+function loadXlsx() { if (window.XLSX) return Promise.resolve(window.XLSX); if (XLSX_P) return XLSX_P;
+  XLSX_P = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; sc.onload = () => res(window.XLSX); sc.onerror = () => { XLSX_P = null; rej(new Error("load")); }; document.head.appendChild(sc); });
+  return XLSX_P; }
+async function downloadBackup() {
+  toast("Preparing backup…");
+  let X; try { X = await loadXlsx(); } catch (e) { toast("Backup needs internet the first time. Try again when online."); return; }
+  const G = g => g ? (g.kod || "") + (g.nama && g.nama !== g.kod ? " · " + g.nama : "") : "";
+  const ts = v => v ? String(v).replace("T", " ").slice(0, 16) : "";
+  const groups = S.groups.map(g => ({ Code: g.kod || "", Name: g.nama || "", "Start date": g.tarikh || "", Package: pkgName(g), Pax: g.pax || "", Transfer: g.transfer === "train" ? "Train" : "Bus",
+    "Makkah hotel": g.hotelMakkah || "", "Madinah hotel": g.hotelMadinah || "", Status: g.arkib ? "Archived" : groupWhere(g, todayStr()) === "selesai" ? "Gone home" : "Active", Notes: g.catatan || "" }));
+  const rooms = S.rooms.map(r => ({ Group: G(gById(r.groupId)), City: r.bandar || "", Hotel: r.hotel || "", "Room no.": r.bilik || "", Slot: r.slot || "", Type: r.jenis || "", "Meal plan": r.pelan || "", "In": r.masuk || "", "Out": r.keluar || "",
+    Occupants: (r.penghuni || "").split(/;\s*/).filter(Boolean).join("\n"), Booking: r.ref || "", Conf: r.conf || "" }));
+  const flagName = k => (FLAGS.find(f => f.k === k) || {}).l || k;
+  const pilgrims = Object.values(S.jemaah).map(j => ({ Name: j.nama || "", Group: G(gById(j.groupId)), Flags: Object.keys(j.flags || {}).filter(k => j.flags[k]).map(flagName).join(", "), Notes: j.nota || "",
+    "Hospital date": j.appt && j.appt.tarikh || "", "Hospital time": j.appt && j.appt.masa || "", "Hospital place": j.appt && j.appt.tempat || "", Photos: (j.gambar || []).length, Updated: ts(j.kemaskini) }));
+  const complaints = S.aduan.map(a => ({ Group: G(gById(a.groupId)), Room: a.bilik || "", Pilgrim: a.pelapor || "", Category: a.kategori || "", Details: a.keterangan || "", Priority: a.keutamaan === "segera" ? "Urgent" : "Normal",
+    Status: AST[a.status] || a.status || "", Reported: ts(a.dilapor), Resolved: ts(a.selesaiPada), Staff: a.petugas || "", Actions: (a.tindakan || []).map(t => ts(t.pada) + " " + (t.nota || "")).join("\n") }));
+  const checklist = []; S.groups.forEach(g => { const pr = prog(g.id); tplOf(g).forEach((d, n) => d.items.forEach((it, i) => checklist.push({ Group: G(g), Day: dayLabel(d), Date: g.tarikh ? addDays(g.tarikh, n) : "", Time: it.t || "", Activity: it.a,
+    Done: ts(pr.done[pKey(g.id, n, i)]), "Schedule sent": ts(pr.sent["d" + n]) }))); });
+  const wb = X.utils.book_new();
+  [["Groups", groups], ["Rooms", rooms], ["Pilgrims", pilgrims], ["Complaints", complaints], ["Checklist", checklist]].forEach(([n, rows]) => {
+    const ws = X.utils.json_to_sheet(rows.length ? rows : [{ Note: "Nothing yet" }]); const keys = Object.keys(rows[0] || { Note: 1 });
+    ws["!cols"] = keys.map(k => ({ wch: Math.min(48, Math.max(k.length, ...rows.map(r => String(r[k] ?? "").split("\n")[0].length)) + 2) })); X.utils.book_append_sheet(wb, ws, n); });
+  X.writeFile(wb, "umrah-ops-backup-" + todayStr() + ".xlsx");
+  toast("Backup downloaded");
+}
+
+/* ---------- prayer times for Makkah (Umm al-Qura: Fajr 18.5°, Isha 90 min after Maghrib, Asr Shafi'i), computed on the phone ---------- */
+const PR_LAT = 21.4225, PR_LNG = 39.8262, PR_TZ = 3;
+function prayerTimes(date) {
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI, fix = (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; };
+  const [y, m, d] = date.split("-").map(Number); let Y = y, M = m; if (M <= 2) { Y -= 1; M += 12; }
+  const A = Math.floor(Y / 100), B = 2 - A + Math.floor(A / 4), jd0 = Math.floor(365.25 * (Y + 4716)) + Math.floor(30.6001 * (M + 1)) + d + B - 1524.5 - PR_LNG / (15 * 24);
+  const sun = jd => { const D = jd - 2451545, g = fix(357.529 + .98560028 * D, 360), q = fix(280.459 + .98564736 * D, 360), L = fix(q + 1.915 * Math.sin(rad(g)) + .02 * Math.sin(rad(2 * g)), 360), e = 23.439 - .00000036 * D;
+    const RA = fix(deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15, 24); return { decl: deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L)))), eqt: q / 15 - RA }; };
+  const noon = t => fix(12 - sun(jd0 + t).eqt, 24);
+  const angleTime = (ang, t, ccw) => { const dc = sun(jd0 + t).decl, n = noon(t), T = deg(Math.acos((-Math.sin(rad(ang)) - Math.sin(rad(dc)) * Math.sin(rad(PR_LAT))) / (Math.cos(rad(dc)) * Math.cos(rad(PR_LAT))))) / 15; return n + (ccw ? -T : T); };
+  const asr = t => { const dc = sun(jd0 + t).decl, ang = -deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(PR_LAT - dc)))))); return angleTime(ang, t); };
+  const adj = h => Math.round((h + PR_TZ - PR_LNG / 15) * 60);
+  const fajr = adj(angleTime(18.5, 5 / 24, true)), sunrise = adj(angleTime(.833, 6 / 24, true)), dhuhr = adj(noon(12 / 24)), asrT = adj(asr(13 / 24)), maghrib = adj(angleTime(.833, 18 / 24));
+  return [["Subuh", fajr], ["Syuruk", sunrise], ["Zohor", dhuhr + 1], ["Asar", asrT], ["Maghrib", maghrib], ["Isyak", maghrib + 90]];
+}
+const ishaMin = date => prayerTimes(date)[5][1];
+function prayerStrip(date) {
+  const pt = prayerTimes(date), isToday = date === todayStr(), p = mkParts(), m = +p.hour * 60 + +p.minute;
+  const ni = isToday ? pt.findIndex(([n, t]) => n !== "Syuruk" && t > m) : -1;
+  const left = ni >= 0 ? pt[ni][1] - m : 0, lt = left >= 60 ? Math.floor(left / 60) + "h " + (left % 60) + "m" : left + " min";
+  return `<section class="pray"><div class="pray-h"><b>Prayer times · Makkah</b><span>${ni >= 0 ? `${pt[ni][0]} in ${lt}` : isToday ? "Isyak has passed" : esc(fmtShort(date))}</span></div>
+    <div class="pray-row">${pt.map(([n, t], i) => `<div class="pc ${i === ni ? "next" : isToday && t <= m ? "past" : ""} ${n === "Syuruk" ? "sun" : ""}"><span>${n}</span><b>${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}</b></div>`).join("")}</div></section>`;
+}
 function groupPct(g) { let total = 0, done = 0; tplOf(g).forEach(d => d.items.forEach((_, i) => { total++; if (isDone(g.id, d.day, i)) done++; })); return total ? Math.round(done / total * 100) : 0; }
 function pkgName(g) { return (TEMPLATES[g.pakej] || TEMPLATES["MH-MK"]).name; }
 
@@ -1107,6 +1173,7 @@ function tickClock() {
   const p = mkParts(); const t = document.getElementById("mkTime"), d = document.getElementById("mkDate");
   if (t) t.innerHTML = p.hour + '<span class="colon">:</span>' + p.minute;
   if (d) { const s = p.year + "-" + p.month + "-" + p.day; d.textContent = DAYS[parseD(s).getUTCDay()] + ", " + (+p.day) + " " + MONTHS[+p.month - 1]; }
+  const pr = document.querySelector(".pray"); if (pr && S.view === "home") { const h = prayerStrip(S.homeDate || todayStr()); if (pr.outerHTML !== h) pr.outerHTML = h; }
 }
 
 /* ---------- Today ---------- */
@@ -1219,6 +1286,7 @@ function viewHome() {
       </div>
       <button class="btn small ghost" data-act="homeAll" data-v="${allOpen ? "0" : "1"}" data-dates="${date},${tmr}">${allOpen ? "Collapse all" : "Expand all"}</button>
     </section>
+    ${prayerStrip(date)}
     <section class="pend">
       <button class="pendhead" data-act="homeToggle" data-k="pend" aria-expanded="${openP}">
         <span class="big"><span class="num ${pend.length ? (urgent ? "" : "warn") : "ok"}">${pend.length || "✓"}</span>
@@ -1603,6 +1671,7 @@ function viewGroup() {
       <button data-act="gF" data-f="aktif" aria-pressed="${S.groupFilter === "aktif"}">Active · ${fc.aktif}</button>
       <button data-act="gF" data-f="makkah" aria-pressed="${S.groupFilter === "makkah"}">In Makkah · ${fc.makkah}</button>
       <button data-act="gF" data-f="arkib" aria-pressed="${S.groupFilter === "arkib"}">Archive · ${fc.arkib}</button>
+      <button data-act="backup" title="Download everything as an Excel file">Backup (Excel)</button>
     </div>
     ${showForm ? "" : `<button class="btn primary" data-act="newGroup" ${S.readOnly ? "disabled" : ""}>+ Add group</button>`}
   </section>
@@ -1627,6 +1696,8 @@ function viewBilik() {
   const hotels = [...new Set(S.rooms.map(r => r.hotel).filter(Boolean))].sort();
   const cities = ["Taif", "Makkah", "Madinah"].filter(c => S.rooms.some(r => r.bandar === c && (!F.g || r.groupId === F.g)));
   let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && (!F.c || r.bandar === F.c));
+  const goneN = F.g || S.showReturned ? 0 : base.filter(r => returned(gById(r.groupId))).length;
+  if (goneN) base = base.filter(r => !returned(gById(r.groupId)));
   if (F.q) { const q = F.q.toLowerCase(); base = base.filter(r => [r.penghuni, r.bilik, r.slot, r.ref, r.conf].some(x => String(x || "").toLowerCase().includes(q))); }
   const roomKinds = r => { const set = new Set(); if (gById(r.groupId)?.transfer === "train") set.add("train"); (r.penghuni || "").split(/;\s*/).filter(Boolean).forEach(n => { const pp = people().get(personId(r.groupId, n)); if (pp) pflags(pp).forEach(f => set.add(f.k)); }); return set; };
   const kindsOf = new Map(base.map(r => [r.id, roomKinds(r)]));
@@ -1683,6 +1754,7 @@ function viewBilik() {
   <section style="display:flex;flex-direction:column;gap:8px">
     <div class="row spread"><span style="font-weight:700">${list.length} rooms · ${nPeople} people${anyQF ? ` <span style="font-weight:500;color:var(--muted)">(filtered)</span>` : ""}</span>${anyQF ? `<button class="btn small ghost" data-act="qfClear">Clear filters</button>` : ""}</div>
     <div class="qfbar" role="group" aria-label="Quick filters">${qchips}</div>
+    ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have gone home are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of groups that have gone home too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
   </section>
   ${S.showRoomForm ? "" : `<div class="row"><button class="btn" data-act="roomForm" ${S.readOnly ? "disabled" : ""}>+ Add rooms</button><span style="font-size:.78rem;color:var(--muted)">Type the real room number in the box once the hotel assigns it.</span></div>`}
   <form class="panel" id="roomForm" ${S.showRoomForm ? "" : "hidden"}>
@@ -2107,7 +2179,7 @@ function coachModel(g, n, date) {
 // Taif day trip: bus leaves in the morning, a day of ziarah in Taif, back in Makkah around Isyak.
 const TAIF_T = { arr: 9 * 60, leave: 16 * 60 + 30, back: 19 * 60 + 30 };
 function taifModel(date, dep) {
-  const t0 = mins(dep) ?? 7 * 60, { arr: t1, leave: t2, back: t3 } = TAIF_T, X = .5;
+  const t0 = mins(dep) ?? 7 * 60, { arr: t1, leave: t2 } = TAIF_T, t3 = ishaMin(date), X = .5;
   const stops = [{ x: 0, icon: "hotel", label: "Hotel", time: hm(t0) }, { x: X, icon: "hill", label: "Taif", up: true, time: hm(t1) + "–" + hm(t2), name: "Taif ziarah" }, { x: 1, icon: "hotel", label: "Hotel", time: "~" + hm(t3) + " Isyak" }];
   const today = todayStr(), m = nowMin(); let pos = 0, state = "before", st;
   if (date < today || (date === today && m >= t3)) { pos = 1; state = "done"; st = { t: "Back at Hotel Olayan Ajyad", s: "Taif trip finished" }; }
@@ -2287,6 +2359,8 @@ document.addEventListener("click", async e => {
   else if (act === "rAll") { const on = b.dataset.v === "1"; S.rooms.forEach(r => { S.openR[r.id] = on; }); render(); }
   else if (act === "gToggle") { S.just = b.dataset.id; S.openG[b.dataset.id] = !S.openG[b.dataset.id]; render(); }
   else if (act === "gAll") { const on = b.dataset.v === "1"; S.groups.forEach(g => { S.openG[g.id] = on; }); render(); }
+  else if (act === "showRet") { S.showReturned = !S.showReturned; render(); }
+  else if (act === "backup") { downloadBackup(); }
   else if (act === "gF") { S.groupFilter = b.dataset.f; S.lastView = null; render(); }
   else if (act === "newGroup") { S.skipPreserve = true; S.showGroupForm = true; render(); }
   else if (act === "checklist") { S.clGroup = b.dataset.id; S.copyOpen = null; setView("checklist"); }
