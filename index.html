@@ -2100,7 +2100,7 @@ function ribbonHTML(M) {
       (o.label ? `<span class="rbn-lab ${o.up ? "up" : ""} ${edge}" style="left:${L}%">${esc(o.label)}${o.time ? `<b>${esc(o.time)}</b>` : ""}</span>` : ""); }).join("");
   const segs = M.segs.map(sg => `<i class="rbn-seg ${sg.type}" style="left:${sg.a * 100}%;width:${(sg.b - sg.a) * 100}%"></i>`).join("");
   return `<div class="rbn-line">${segs}<i class="rbn-fill" style="width:${M.fill * 100}%"></i>${stops}
-      <span class="rbn-veh ${M.veh} ${M.state === "go" ? "go" : M.state === "at" ? "at" : ""}" style="left:${M.pos * 100}%;margin-left:${vehShift(M)}px">${M.veh === "train" ? TRAIN_SIDE : BUS_SIDE}</span></div>
+      ${M.state === "done" ? "" : `<span class="rbn-veh ${M.veh} ${M.state === "go" ? "go" : M.state === "at" ? "at" : ""}" style="left:${M.pos * 100}%;margin-left:${vehShift(M)}px">${M.veh === "train" ? TRAIN_SIDE : BUS_SIDE}</span>`}</div>
     <div class="rbn-now">${live ? '<span class="rbn-dot"></span>' : ""}<span><b>${esc(M.status.t)}</b><small>${esc(M.status.s)}</small></span></div>`;
 }
 setInterval(() => document.querySelectorAll(".rbn").forEach(el => { const g = el.dataset.g ? gById(el.dataset.g) : null; const M = ribbonModel(el.dataset.k, el.dataset.d, g, el.dataset.n === "" ? undefined : +el.dataset.n); if (M) { const h = ribbonHTML(M); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } }), 30000);
