@@ -2091,6 +2091,8 @@ function routeRibbon(it, date, g, n) {
 }
 RB_IC.station = `<svg viewBox="0 0 24 24"><path d="M4 10 12 5l8 5M6 10v8M18 10v8M10 18v-4h4v4M3 18h18"/></svg>`;
 RB_IC.plane = `<svg viewBox="0 0 24 24"><path d="M3 14l18-6-3 9-5-3-3 4v-5z"/></svg>`;
+// Keep the vehicle inside the ribbon: parked at the start it sits right of the stop, at the end left of it; the train sits on its rails.
+function vehShift(M) { if (M.veh === "train" && M.rail) return -(6 + 80 * Math.min(1, Math.max(0, (M.pos - M.rail[0]) / (M.rail[1] - M.rail[0])))); return 14 - 86 * Math.min(1, Math.max(0, M.pos)); }
 function ribbonHTML(M) {
   const live = M.state === "go" || M.state === "at";
   const stops = M.stops.map((o, i) => { const L = o.x * 100, passed = M.state === "done" || (live && o.x <= M.pos + 1e-6), edge = i === 0 ? "first" : i === M.stops.length - 1 ? "last" : "";
@@ -2098,7 +2100,7 @@ function ribbonHTML(M) {
       (o.label ? `<span class="rbn-lab ${o.up ? "up" : ""} ${edge}" style="left:${L}%">${esc(o.label)}${o.time ? `<b>${esc(o.time)}</b>` : ""}</span>` : ""); }).join("");
   const segs = M.segs.map(sg => `<i class="rbn-seg ${sg.type}" style="left:${sg.a * 100}%;width:${(sg.b - sg.a) * 100}%"></i>`).join("");
   return `<div class="rbn-line">${segs}<i class="rbn-fill" style="width:${M.fill * 100}%"></i>${stops}
-      <span class="rbn-veh ${M.veh} ${M.state === "go" ? "go" : M.state === "at" ? "at" : ""}" style="left:${M.pos * 100}%${M.veh === "train" && M.rail ? `;margin-left:${-(6 + 80 * Math.min(1, Math.max(0, (M.pos - M.rail[0]) / (M.rail[1] - M.rail[0]))))}px` : ""}">${M.veh === "train" ? TRAIN_SIDE : BUS_SIDE}</span></div>
+      <span class="rbn-veh ${M.veh} ${M.state === "go" ? "go" : M.state === "at" ? "at" : ""}" style="left:${M.pos * 100}%;margin-left:${vehShift(M)}px">${M.veh === "train" ? TRAIN_SIDE : BUS_SIDE}</span></div>
     <div class="rbn-now">${live ? '<span class="rbn-dot"></span>' : ""}<span><b>${esc(M.status.t)}</b><small>${esc(M.status.s)}</small></span></div>`;
 }
 setInterval(() => document.querySelectorAll(".rbn").forEach(el => { const g = el.dataset.g ? gById(el.dataset.g) : null; const M = ribbonModel(el.dataset.k, el.dataset.d, g, el.dataset.n === "" ? undefined : +el.dataset.n); if (M) { const h = ribbonHTML(M); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } }), 30000);
