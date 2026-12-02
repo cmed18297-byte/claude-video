@@ -1,5 +1,5 @@
 /* Keeps the app shell on the phone so it opens without signal. Data itself is cached by backend.js. */
-const CACHE = "umrah-shell-v17";
+const CACHE = "umrah-shell-v18";
 const SHELL = ["./", "./index.html", "./config.js", "./backend.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())); });
