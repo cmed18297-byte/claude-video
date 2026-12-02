@@ -468,24 +468,34 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .searchfab:hover { transform: translateY(-2px) scale(1.04); } .searchfab svg.i { width: 24px; height: 24px; }
 @media (max-width: 720px) { .searchfab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; } }
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(4, 20, 16, .48); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); animation: fadeIn .2s ease; overflow-y: auto; }
-.rbn { margin: 10px 2px 4px; padding: 30px 16px 6px; border-radius: 14px; background: linear-gradient(180deg, var(--band-2), var(--band-1)); color: var(--band-ink); }
-.rbn-line { position: relative; height: 4px; margin: 14px 4px 42px; border-radius: 4px; background: color-mix(in srgb, var(--band-ink) 18%, transparent); }
-.rbn-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #e2b45f; transition: width .8s var(--ease); }
+.rbn { margin: 10px 2px 4px; padding: 54px 16px 6px; border-radius: 14px; background: linear-gradient(180deg, var(--band-2), var(--band-1)); color: var(--band-ink); }
+.rbn-line { position: relative; height: 8px; margin: 14px 4px 42px; border-radius: 6px; background: #0a221c; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--band-ink) 14%, transparent); }
+.rbn-line::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 1.5px; margin-top: -.75px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--band-ink) 55%, transparent) 0 6px, transparent 6px 12px); }
+.rbn-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: color-mix(in srgb, #e2b45f 55%, transparent); transition: width 1.2s var(--ease); }
 .rbn-stop { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; display: grid; place-items: center; background: var(--band-1); border: 2px solid color-mix(in srgb, var(--band-ink) 55%, transparent); }
 .rbn-stop svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rbn-stop.dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
 .rbn-stop.on { background: #e2b45f; border-color: #e2b45f; color: #041d17; }
 .rbn-lab { position: absolute; top: 18px; transform: translateX(-50%); font-size: .68rem; font-weight: 700; line-height: 1.15; white-space: nowrap; text-align: center; }
-.rbn-lab.up { top: auto; bottom: 18px; }
+.rbn-lab.up { top: auto; bottom: 40px; }
 .rbn-lab.first { transform: translateX(-12px); text-align: left; }
 .rbn-lab.last { transform: translateX(calc(-100% + 12px)); text-align: right; }
 .rbn-lab.pass { font-weight: 500; opacity: .75; }
 .rbn-lab b { display: block; color: #e2b45f; font-size: .66rem; }
-.rbn-bus { position: absolute; top: 50%; z-index: 2; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; display: grid; place-items: center; background: #e2b45f; color: #041d17; box-shadow: 0 0 0 3px var(--band-1), 0 4px 12px rgba(0,0,0,.4); transition: left .8s var(--ease); }
-.rbn-bus svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rbn-bus.live::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #e2b45f; animation: rbnPulse 1.8s ease-out infinite; }
-@keyframes rbnPulse { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rbn-bus.live::after { animation: none; } }
+.rbn-bus { position: absolute; z-index: 2; bottom: -4px; width: 58px; height: 38px; margin-left: -29px; transition: left 1.2s var(--ease); pointer-events: none; }
+.rbn-bus svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rbn-bus .wh { transform-box: fill-box; transform-origin: center; }
+.rbn-bus .pf { opacity: 0; }
+.rbn-bus.go .bb { animation: rbnBob .38s ease-in-out infinite alternate; }
+.rbn-bus.go .wh { animation: rbnSpin .5s linear infinite; }
+.rbn-bus.go .pf { animation: rbnPuff 1.1s ease-out infinite; }
+.rbn-bus.go .pf.p2 { animation-delay: .55s; }
+.rbn-bus.at .bb circle { animation: rbnBlink 1s steps(2) infinite; }
+@keyframes rbnBob { from { transform: translateY(0); } to { transform: translateY(-1.3px); } }
+@keyframes rbnSpin { to { transform: rotate(360deg); } }
+@keyframes rbnPuff { 0% { transform: translate(0, 0) scale(.5); opacity: .7; } 100% { transform: translate(-12px, -5px) scale(1.6); opacity: 0; } }
+@keyframes rbnBlink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .rbn-bus .bb, .rbn-bus .wh, .rbn-bus .pf, .rbn-bus .bb circle { animation: none !important; } }
 .rbn-now { display: flex; align-items: flex-start; gap: 7px; font-size: .78rem; line-height: 1.3; }
 .rbn-now small { display: block; font-size: .7rem; opacity: .8; }
 .rbn-now .rbn-dot { margin-top: 5px; }
@@ -2011,6 +2021,16 @@ const RB_IC = {
   mosque: `<svg viewBox="0 0 24 24"><path d="M6 18h12v-4a6 6 0 0 0-12 0z"/><path d="M12 8V5"/></svg>`,
   hill: `<svg viewBox="0 0 24 24"><path d="M3 18 9.5 7l3.5 6 2-3 6 8z"/></svg>`,
   bus: `<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="13" rx="2.5"/><path d="M5 11h14M8 20v-3M16 20v-3"/><circle cx="8.5" cy="14" r=".6"/><circle cx="15.5" cy="14" r=".6"/></svg>` };
+const BUS_SIDE = `<svg viewBox="0 0 52 34" aria-hidden="true"><ellipse cx="26" cy="31.5" rx="21" ry="2.2" fill="#000" opacity=".28"/>
+  <g class="bb"><path d="M4 9a5 5 0 0 1 5-5h30c3 0 5 1.6 6.4 4.2l3 6.3c.4.9.6 1.8.6 2.8V23a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2z" fill="#e2b45f"/>
+  <rect x="9" y="1.6" width="24" height="3.2" rx="1.6" fill="#b98a3a"/>
+  <rect x="7" y="8" width="7" height="7" rx="1.6" fill="#0b3d32"/><rect x="16" y="8" width="7" height="7" rx="1.6" fill="#0b3d32"/><rect x="25" y="8" width="7" height="7" rx="1.6" fill="#0b3d32"/>
+  <path d="M35 8h4.2c1.3 0 2.4.7 3 1.8l2.4 5.2H35z" fill="#0b3d32"/><rect x="8.5" y="9.2" width="2" height="4.6" rx="1" fill="#fff" opacity=".35"/><rect x="17.5" y="9.2" width="2" height="4.6" rx="1" fill="#fff" opacity=".35"/><rect x="26.5" y="9.2" width="2" height="4.6" rx="1" fill="#fff" opacity=".35"/>
+  <rect x="4" y="17.5" width="45" height="2.6" fill="#fff" opacity=".55"/><rect x="34" y="16" width="0.9" height="9" fill="#b98a3a"/>
+  <circle cx="47.6" cy="21.6" r="1.5" fill="#fff6d6"/><rect x="3" y="20.5" width="2.4" height="2.2" rx=".6" fill="#f37d73"/></g>
+  <g class="wh"><circle cx="14" cy="26" r="4.6" fill="#14221d"/><circle cx="14" cy="26" r="1.9" fill="#cfd8d3"/><path d="M14 22v8M10 26h8" stroke="#cfd8d3" stroke-width=".8"/></g>
+  <g class="wh"><circle cx="39" cy="26" r="4.6" fill="#14221d"/><circle cx="39" cy="26" r="1.9" fill="#cfd8d3"/><path d="M39 22v8M35 26h8" stroke="#cfd8d3" stroke-width=".8"/></g>
+  <circle class="pf" cx="2" cy="22" r="2.2" fill="#fff"/><circle class="pf p2" cx="2" cy="22" r="2.2" fill="#fff"/></svg>`;
 function routeRibbon(a, date) { const k = routeKey(a); return k ? `<div class="rbn" data-k="${k}" data-d="${esc(date || "")}">${ribbonInner(k, date)}</div>` : ""; }
 function ribbonInner(k, date) {
   const st = ROUTES[k].stops, n = st.length, x = rtWhere(k, date), s = routeStatus(k, date);
@@ -2021,7 +2041,7 @@ function ribbonInner(k, date) {
     return `<span class="rbn-stop ${ic ? "" : "dot"} ${passed ? "on" : ""}" style="left:${L}%" title="${esc(nm)}">${ic ? RB_IC[ic] : ""}</span>
       ${sp.pass ? "" : `<span class="rbn-lab ${up ? "up" : ""} ${edge}" style="left:${L}%">${esc(RT_SHORT[sp.p] || nm)}${i === 0 ? "<b>07:00</b>" : i === n - 1 ? "<b>~" + hm(rtEnd(k)) + "</b>" : ""}</span>`}`; }).join("");
   return `<div class="rbn-line"><i class="rbn-fill" style="width:${(x.state === "done" ? 1 : live ? pos : 0) * 100}%"></i>${stops}
-      <span class="rbn-bus ${live ? "live" : ""}" style="left:${pos * 100}%">${RB_IC.bus}</span></div>
+      <span class="rbn-bus ${x.state === "go" ? "go" : x.state === "at" ? "at" : ""}" style="left:${pos * 100}%">${BUS_SIDE}</span></div>
     <div class="rbn-now">${live ? '<span class="rbn-dot"></span>' : ""}<span><b>${esc(s.t)}</b><small>${esc(s.s)}</small></span></div>`; }
 setInterval(() => document.querySelectorAll(".rbn").forEach(el => { el.innerHTML = ribbonInner(el.dataset.k, el.dataset.d); }), 30000);
 
