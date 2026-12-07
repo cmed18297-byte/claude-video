@@ -266,6 +266,8 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .alert-line.amber { background: var(--warn-soft); color: var(--warn); }
 .seg { display: inline-flex; background: var(--sunk); border-radius: 11px; padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { font: 600 .78rem var(--f-body); border: 0; background: transparent; color: var(--muted); padding: 6px 12px; cursor: pointer; border-radius: 8px; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s; }
+.seg.htabs { align-self: flex-start; display: flex; flex-wrap: wrap; overflow: visible; }
+.seg.htabs b { font-weight: 600; color: var(--muted); margin-left: 3px; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 
 /* ---- checklist ---- */
@@ -1089,6 +1091,8 @@ function hotelFor(g, where) { return where === "MK" ? g.hotelMakkah : where === 
 function cityRooms(g, city) { return S.rooms.filter(r => r.groupId === g.id && r.bandar === city); }
 /* Short hotel codes, as in the booking codes (DAN/OLA, DT/SRO...). */
 const HOTEL_SHORT = [[/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
+// Hotel tab label in Rooms: "Safwah", "Olayan", "Snood", "Mira", "Dar Al Naeem", "Dallah", "Kayyan".
+function hotelTab(name) { const n = name || ""; const m = [[/safwah/i, "Safwah"], [/olayan/i, "Olayan"], [/snood/i, "Snood"], [/mira/i, "Mira"], [/dar al naeem/i, "Dar Al Naeem"], [/dallah/i, "Dallah"], [/kayyan/i, "Kayyan"], [/armada/i, "Armada"]].find(([re]) => re.test(n)); return m ? m[1] : n; }
 function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name || "")); return m ? m[1] : (name || "").trim(); }
 /* "OLA 16 · SRO 9 · SNOOD 4 · MIRA 30": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
 /* "Petugas <name>" and "Hotel OLA 12 · SRO 7" lines, used on Home and the checklist header.
@@ -1975,9 +1979,9 @@ function viewBilik() {
   return `
   <section class="filters">
     <label class="f" for="rf-g">Group<select id="rf-g" data-filter="g"><option value="">All groups</option>${gOpts(F.g)}</select></label>
-    <label class="f" for="rf-h">Hotel<select id="rf-h" data-filter="h"><option value="">All hotels</option>${hotels.map(([h, n]) => `<option value="${esc(h)}" ${F.h === h ? "selected" : ""}>${esc(h)} (${esc(hotelShort(h))}) · ${n} pax</option>`).join("")}</select></label>
     <label class="f" for="rf-q">Search name, room or booking<input id="rf-q" data-filter="q" value="${esc(F.q)}" placeholder="e.g. Aminah, 1204 or UM16341"></label>
   </section>
+  ${hotels.length ? `<div class="seg htabs" role="group" aria-label="Hotel"><button data-act="rH" data-h="" aria-pressed="${!F.h}">All hotels</button>${hotels.map(([h, n]) => `<button data-act="rH" data-h="${esc(h)}" aria-pressed="${F.h === h}" title="${esc(h)}">${esc(hotelTab(h))} <b>${n}</b></button>`).join("")}</div>` : ""}
   ${cities.length > 1 ? `<div class="seg" role="group" aria-label="City" style="align-self:flex-start"><button data-act="rC" data-c="" aria-pressed="${!F.c}">All cities</button>${cities.map(c => `<button data-act="rC" data-c="${c}" aria-pressed="${F.c === c}">${c}</button>`).join("")}</div>` : ""}
   <section style="display:flex;flex-direction:column;gap:8px">
     <div class="row spread"><span style="font-weight:700">${list.length} rooms · ${nPeople} people${anyQF ? ` <span style="font-weight:500;color:var(--muted)">(filtered)</span>` : ""}</span>${anyQF ? `<button class="btn small ghost" data-act="qfClear">Clear filters</button>` : ""}</div>
@@ -2615,6 +2619,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "delRoom") { if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Sure?"; return; } delDoc("rooms", b.dataset.id); }
   else if (act === "rM") { S.roomFilter.m = b.dataset.m; render(); }
+  else if (act === "rH") { S.roomFilter.h = b.dataset.h; S.lastView = null; render(); }
   else if (act === "qf") { const k = b.dataset.k; S.roomFilter[k] = S.roomFilter[k] === b.dataset.v ? "" : b.dataset.v; S.lastView = null; render(); }
   else if (act === "qfClear") { Object.assign(S.roomFilter, { m: "", f: "", s: "", n: "" }); S.lastView = null; render(); }
   else if (act === "rC") { S.roomFilter.c = b.dataset.c; render(); }
