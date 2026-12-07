@@ -408,6 +408,9 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 .hginfo { font-size: .76rem; color: var(--fg); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .hginfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hginfo b { color: var(--muted); font-weight: 500; margin-right: 4px; }
+.ghx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.grphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 6px; border-radius: var(--r); background: var(--sunk); }
+.grphead .cnt { font-size: .74rem; color: var(--muted); white-space: nowrap; }
 .hgbody { border-top: 1px solid var(--line); }
 .prog .dayhd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .prog .dayhd h2 span { font-family: var(--f-body); font-size: .85rem; font-weight: 500; color: var(--muted); margin-left: 6px; }
@@ -1098,6 +1101,16 @@ function groupInfo(g, where) {
   if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
   return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : "";
 }
+/* Short group header used on every tab: code + name / Petugas / Hotel (pilgrims per hotel) / "Day 7 · Makkah".
+   Before the trip or after it, the hotel line shows the first / last city the team handles. */
+function groupHead(g, date, extra = "") {
+  const T = tplOf(g); const n = groupDay(g, date); const w = groupWhere(g, date);
+  const cities = T.map(d => d.where).filter(x => x === "MK" || x === "MD");
+  const hw = w === "MK" || w === "MD" ? w : (w === "belum" ? cities[0] : cities[cities.length - 1]) || "MK";
+  const day = n !== null ? dayLabel(T[n]) : w === "belum" ? "Starts " + fmtShort(g.tarikh) : "Finished";
+  return `<span class="ghx"><span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "—")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
+    ${groupInfo(g, hw)}<span class="hgsub">${esc(day)} · ${whereChip(w)}${extra}</span></span>`;
+}
 function hotelPax(g, where) {
   const city = where === "MK" ? "Makkah" : where === "MD" ? "Madinah" : "";
   const counts = new Map();
@@ -1531,7 +1544,7 @@ function curRoom(p, date) {
    {tarikh} 06.12.2026 · {hari} Ahad · {hotel} the group's main hotel that day · {hotel_pendek} its first word ·
    {masa} activity time · {masa_kumpul} 15 min earlier · {group} group name */
 const DEFAULT_DRAFTS = [
-  { key: "hudaibiyah", name: "Miqat Hudaibiyah", match: "Hudaibi", text: `Ingatan mesra program hari ini 💥💥
+  { key: "hudaibiyah", name: "Miqat Hudaibiyah", match: "Hudaibi", text: `Ingatan mesra program hari esok 💥💥
 
 ZIARAH BERMIQAT HUDAIBIYAH
 
@@ -1827,13 +1840,8 @@ function viewGroup() {
     const dates = g.tarikh ? fmtShort(g.tarikh) + " – " + fmtShort(addDays(g.tarikh, T.length - 1)) : "No date";
     return `<article class="gcard" data-w="${w}">
       <button class="ghead" data-act="gToggle" data-id="${g.id}" aria-expanded="${isOpen}" aria-controls="gb-${g.id}">
-        <span class="l1"><span class="chip grp">${esc(g.kod || "—")}</span><h3>${esc(g.nama)}</h3>${g.arkib ? '<span class="chip">Archived</span>' : ""}</span>
-        <span class="r">${whereChip(w)}<span class="chev"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></span></span>
-        ${fits.length ? `<span class="l2" style="color:var(--gold);font-weight:700">${FIT_CHIP} ${fits.map(p => esc(displayName(p.nama))).join(", ")}</span>` : ""}
-        <span class="l2"><span class="mono">${dates}</span>${n !== null ? `<span>${esc(dayLabel(T[n]))} of ${T.length}</span>` : ""}<span>${esc(g.pax || "—")} pax</span>
-          ${open.length ? `<span class="chip ${open.some(a => a.keutamaan === "segera") ? "bad" : "warn"}">${open.length} complaint${open.length > 1 ? "s" : ""}</span>` : ""}
-          ${n !== null && !isSent(g.id, n) ? '<span class="chip warn">Schedule not sent</span>' : ""}
-          <span title="Activities done"><span class="mini"><i style="width:${pct}%"></i></span> ${pct}%</span></span>
+        ${groupHead(g, date, `${g.arkib ? ' · <span class="chip">Archived</span>' : ""}${open.length ? ` · <span class="chip ${open.some(a => a.keutamaan === "segera") ? "bad" : "warn"}">${open.length} complaint${open.length > 1 ? "s" : ""}</span>` : ""}`)}
+        <span class="r"><span class="chev"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></span></span>
       </button>
       ${isOpen ? `<div class="gbody" id="gb-${g.id}">
       <dl class="kv">
@@ -1885,11 +1893,30 @@ const CITY_OF = { Makkah: "MK", Madinah: "MD", Taif: "TF" };
 function groupLabel(g) { const parts = [g.kod, g.nama && g.nama !== g.kod ? g.nama : "", g.tarikh ? fmtShort(g.tarikh) : ""].filter(Boolean); return parts.join(" · ") + (g.arkib ? " (archived)" : ""); }
 function groupOptions(sel) {
   return [...S.groups].sort((a, b) => (!!a.arkib - !!b.arkib) || (a.tarikh || "").localeCompare(b.tarikh || "") || (a.kod || "").localeCompare(b.kod || ""))
-    .map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(groupLabel(g))}</option>`).join("");
+    .map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(groupShort(g))}</option>`).join("");
+}
+/* Split a list into sections by key (groups in start-date order), keeping each section's own order. */
+function bySection(list, keyOf, render) {
+  const m = new Map(); list.forEach(x => { const k = keyOf(x) || ""; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  const ord = k => { const g = gById(k); return g ? (g.tarikh || "") + (g.kod || "") : "~"; };
+  return [...m.keys()].sort((a, b) => ord(a).localeCompare(ord(b))).map(k => render(k, m.get(k))).join("");
+}
+/* Short dropdown label: "MH27 · 27 Nov", or the person / part of the name that tells it apart: "FIT30 · Daniel Hakim". */
+function groupShort(g) {
+  const nm = g.nama || ""; const m = nm.match(/\s[-–]\s(.+)$/) || nm.match(/\(([^)]+)\)\s*$/);
+  const tail = m ? m[1].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : (g.tarikh ? fmtShort(g.tarikh) : "");
+  return [g.kod || nm, tail].filter(Boolean).join(" · ") + (g.arkib ? " (archived)" : "");
 }
 function viewBilik() {
   const F = S.roomFilter;
-  const hotels = [...new Set(S.rooms.map(r => r.hotel).filter(Boolean))].sort();
+  // Hotel filter: only hotels that still have rooms for the chosen group / city (groups that went home left out),
+  // busiest first, with the pilgrim count.
+  const hotelPaxN = new Map();
+  const todayR = todayStr(); const stillIn = r => { const out = parseEnDate(r.keluar); return !out || out >= todayR; }; // not checked out yet
+  S.rooms.filter(r => r.hotel && (!F.g || r.groupId === F.g) && (!F.c || r.bandar === F.c) && (F.g || S.showReturned || (!returned(gById(r.groupId)) && stillIn(r))))
+    .forEach(r => hotelPaxN.set(r.hotel, (hotelPaxN.get(r.hotel) || 0) + (r.penghuni || "").split(/;\s*/).filter(Boolean).length));
+  if (F.h && !hotelPaxN.has(F.h)) hotelPaxN.set(F.h, 0);
+  const hotels = [...hotelPaxN].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const cities = ["Taif", "Makkah", "Madinah"].filter(c => S.rooms.some(r => r.bandar === c && (!F.g || r.groupId === F.g)));
   let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && (!F.c || r.bandar === F.c));
   const goneN = F.g || S.showReturned ? 0 : base.filter(r => returned(gById(r.groupId))).length;
@@ -1917,7 +1944,7 @@ function viewBilik() {
   const cnt = s => list.filter(r => (r.status || "kosong") === s).length;
   const gOpts = sel => groupOptions(sel);
   const chev = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>';
-  const rows = list.map(r => { const g = gById(r.groupId); const st = r.status || "kosong"; const isOpen = !!S.openR[r.id];
+  const rowHtml = r => { const g = gById(r.groupId); const st = r.status || "kosong"; const isOpen = !!S.openR[r.id];
     const nA = openAduan().filter(a => roomMatch(a, r)).length;
     const names = (r.penghuni || "").split(/;\s*/).filter(Boolean);
     const ppl = names.map(n => people().get(personId(r.groupId, n)) || { id: personId(r.groupId, n), nama: n, rooms: [r] });
@@ -1926,7 +1953,7 @@ function viewBilik() {
       <div class="rhead">
         <button class="rtoggle" data-act="rToggle" data-id="${r.id}" aria-expanded="${isOpen}">
           <span class="rno ${r.bilik ? "" : "slotonly"}">${r.bilik ? esc(r.bilik) : esc(r.slot || "—")}</span>
-          <span class="rmain"><span class="t1">${esc(r.hotel)}</span>${g ? `<span class="t3"><span class="chip grp">${esc(g.kod || "")}</span> ${esc(g.nama && g.nama !== g.kod ? g.nama : "")}</span>` : ""}
+          <span class="rmain"><span class="t1">${esc(r.hotel)}</span>
             <span class="t2">${board ? `<span class="chip ${board[0]}">${board[1]}</span>` : ""}<span>${esc(r.jenis || "")} · ${names.length} pax</span>${nA ? `<span class="chip bad">${nA} complaint${nA > 1 ? "s" : ""}</span>` : ""}</span></span>
           <span class="rchev">${chev}</span>
         </button>
@@ -1939,11 +1966,14 @@ function viewBilik() {
         ${r.ref || r.conf ? `<div class="occ"><span class="meta">${r.ref ? "Booking " + esc(r.ref) : ""}${r.ref && r.conf ? " · " : ""}${r.conf ? "Conf " + esc(r.conf) : ""}</span></div>` : ""}
         <div class="row"><button class="btn small" data-act="aduanRoom" data-id="${r.id}">+ Complaint</button><button class="btn small ghost danger" data-act="delRoom" data-id="${r.id}" aria-label="Delete room ${esc(roomLabel(r))}" ${S.readOnly ? "disabled" : ""}>Delete</button></div>
       </div>` : ""}
-    </article>`; }).join("");
+    </article>`; };
+  const rows = bySection(list, r => r.groupId, (gid, rs) => { const g = gById(gid);
+    const n = rs.reduce((s, r) => s + (r.penghuni || "").split(/;\s*/).filter(Boolean).length, 0);
+    return (g ? `<div class="grphead">${groupHead(g, todayStr())}<span class="cnt">${rs.length} room${rs.length > 1 ? "s" : ""} · ${n} pax</span></div>` : "") + rs.map(rowHtml).join(""); });
   return `
   <section class="filters">
     <label class="f" for="rf-g">Group<select id="rf-g" data-filter="g"><option value="">All groups</option>${gOpts(F.g)}</select></label>
-    <label class="f" for="rf-h">Hotel<select id="rf-h" data-filter="h"><option value="">All hotels</option>${hotels.map(h => `<option ${F.h === h ? "selected" : ""}>${esc(h)}</option>`).join("")}</select></label>
+    <label class="f" for="rf-h">Hotel<select id="rf-h" data-filter="h"><option value="">All hotels</option>${hotels.map(([h, n]) => `<option value="${esc(h)}" ${F.h === h ? "selected" : ""}>${esc(h)} (${esc(hotelShort(h))}) · ${n} pax</option>`).join("")}</select></label>
     <label class="f" for="rf-q">Search name, room or booking<input id="rf-q" data-filter="q" value="${esc(F.q)}" placeholder="e.g. Aminah, 1204 or UM16341"></label>
   </section>
   ${cities.length > 1 ? `<div class="seg" role="group" aria-label="City" style="align-self:flex-start"><button data-act="rC" data-c="" aria-pressed="${!F.c}">All cities</button>${cities.map(c => `<button data-act="rC" data-c="${c}" aria-pressed="${F.c === c}">${c}</button>`).join("")}</div>` : ""}
@@ -1966,7 +1996,7 @@ function viewBilik() {
     </div>
     <label class="f" for="rm-p">Occupants (separate with ;)<input id="rm-p" name="penghuni" placeholder="Ahmad; Ali; Hassan; Osman"></label>
     <div class="row"><button class="btn primary" type="submit" ${S.readOnly ? "disabled" : ""}>Add room</button></div>`}
-    <datalist id="hotelList">${[...new Set([...hotels, ...S.groups.flatMap(g => [g.hotelTaif, g.hotelMakkah, g.hotelMadinah]).filter(Boolean)])].map(h => `<option value="${esc(h)}">`).join("")}</datalist>
+    <datalist id="hotelList">${[...new Set([...S.rooms.map(r => r.hotel).filter(Boolean), ...S.groups.flatMap(g => [g.hotelTaif, g.hotelMakkah, g.hotelMadinah]).filter(Boolean)])].map(h => `<option value="${esc(h)}">`).join("")}</datalist>
   </form>
   ${rows ? `${list.length > 1 ? `<div class="gtools"><button class="btn small ghost" data-act="rAll" data-v="${list.every(r => S.openR[r.id]) ? "0" : "1"}">${list.every(r => S.openR[r.id]) ? "Collapse all" : "Expand all"}</button></div>` : ""}<div class="rlist">${rows}</div>` : emptyState("No rooms yet. Add them one by one or paste a list from Excel.")}`;
 }
@@ -1989,12 +2019,12 @@ function viewAduan() {
   const cnt = st => S.aduan.filter(a => a.status === st && (!F.g || a.groupId === F.g)).length;
   const gOpts = sel => groupOptions(sel);
   const roomOpts = [...new Set(S.rooms.filter(r => !P.groupId || r.groupId === P.groupId).map(r => r.bilik))].map(b => `<option value="${esc(b)}">`).join("");
-  const cards = list.map(a => {
+  const cardHtml = a => {
     const g = gById(a.groupId); const st = a.status || "baru";
     const log = (a.tindakan || []).map(t => `<div><b>${esc(fmtTs(t.pada))}</b> · ${esc(t.nota)}</div>`).join("");
     return `<article class="acard s-${st} ${a.keutamaan === "segera" ? "urgent" : ""}">
       <div class="row spread" style="align-items:start;padding-right:18px">
-        <div class="row" style="gap:6px">${g ? `<span class="chip grp">${esc(g.kod || g.nama)}</span><span style="font-size:.8rem;font-weight:600">${esc(g.nama && g.nama !== g.kod ? g.nama : "")}</span>` : ""}${a.bilik ? `<span class="chip">Room ${esc(a.bilik)}</span>` : ""}<span class="chip">${esc(a.kategori)}</span>${a.keutamaan === "segera" && st !== "selesai" ? '<span class="chip bad">Urgent</span>' : ""}</div>
+        <div class="row" style="gap:6px">${a.bilik ? `<span class="chip">Room ${esc(a.bilik)}</span>` : ""}<span class="chip">${esc(a.kategori)}</span>${a.keutamaan === "segera" && st !== "selesai" ? '<span class="chip bad">Urgent</span>' : ""}</div>
         <span class="chip ${st === "selesai" ? "ok" : st === "tindakan" ? "md" : "warn"}">${AST[st]}</span>
       </div>
       <div class="txt">${esc(a.keterangan)}</div>
@@ -2008,7 +2038,9 @@ function viewAduan() {
         <button class="btn small ghost danger" data-act="delAduan" data-id="${a.id}" ${S.readOnly ? "disabled" : ""}>Delete</button>
       </div>
     </article>`;
-  }).join("");
+  };
+  const cards = bySection(list, a => a.groupId, (gid, as) => { const g = gById(gid);
+    return (g ? `<div class="grphead">${groupHead(g, todayStr())}<span class="cnt">${as.length} complaint${as.length > 1 ? "s" : ""}</span></div>` : "") + as.map(cardHtml).join(""); });
   return `
   <form class="panel" id="aduanForm">
     <h2>Log a complaint</h2>
@@ -2143,9 +2175,8 @@ function viewJadual() {
       </div>`; }).join("") : "";
     return `<article class="gcard" data-w="${w}">
       <button class="ghead" data-act="itToggle" data-id="${g.id}" aria-expanded="${isOpen}">
-        <span class="l1"><span class="chip grp">${esc(g.kod || "—")}</span><h3>${esc(g.nama)}</h3></span>
-        <span class="r">${whereChip(w)}<span class="chev">${chev}</span></span>
-        <span class="l2"><span class="mono">${fmtShort(g.tarikh)} – ${fmtShort(addDays(g.tarikh, T.length - 1))}</span><span>${esc(pkgName(g))}</span>${nNow !== null ? `<span>${esc(dayLabel(T[nNow]))} today</span>` : ""}</span>
+        ${groupHead(g, today)}
+        <span class="r"><span class="chev">${chev}</span></span>
       </button>
       ${isOpen ? `<div class="gbody" style="gap:8px">
         <div class="row spread"><span style="font-size:.78rem;color:var(--muted)">Tap a day to see its activities.</span>
