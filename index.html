@@ -209,7 +209,7 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: .74rem; fo
 .gcard { background: var(--surface); border-radius: var(--r); padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; box-shadow: var(--shadow); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s; --tint: var(--sunk); --tone: var(--muted); }
 .gcard:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .gcard[data-w="MK"] { --tint: var(--mk-soft); --tone: var(--mk); } .gcard[data-w="MD"] { --tint: var(--md-soft); --tone: var(--md); }
-.gcard[data-w="TF"] { --tint: var(--gold-soft); --tone: var(--gold); } .gcard[data-w="AIR"], .gcard[data-w="KL"] { --tint: var(--air-soft); --tone: var(--air); }
+.gcard[data-w="TF"] { --tint: var(--gold-soft); --tone: var(--gold); } .gcard[data-w="AIR"], .gcard[data-w="KL"], .gcard[data-w="IST"] { --tint: var(--air-soft); --tone: var(--air); }
 .gcard > header { display: flex; justify-content: space-between; gap: 8px; align-items: start; margin: 0 -16px; padding: 14px 16px; background: linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 40%, var(--surface))); }
 .gcard h3 { margin: 0; font-family: var(--f-display); font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em; }
 .kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; font-size: .83rem; margin: 0; }
@@ -873,6 +873,47 @@ const TPL_SV30F = [
     { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
     { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
 ];
+/* TK 04 DEC 2026, Umrah + ziarah Istanbul & Bursa: 14D/12N, Istanbul/Bursa 3 + Madinah 4 + Makkah 5 nights.
+   Turkish Airlines both ways via Istanbul. Bus to Makkah on 11 Dec; the pilgrims tagged Train take the Haramain train. */
+const TPL_TK04 = [
+  { day: 0, where: "IST", items: [
+    { t: "06:10", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out.", tr: "—" },
+    { t: "10:10", a: "Depart KLIA for Istanbul", tr: "TK 63", k: "air" },
+    { t: "16:40", a: "Arrive Istanbul: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" },
+    { t: "", a: "Bursa ziarah, night in Bursa", d: "See the Istanbul & Bursa programme.", tr: "Bus" } ] },
+  { day: 1, where: "IST", items: [ { t: "", a: "Istanbul ziarah, night in Istanbul", d: "See the Istanbul & Bursa programme.", tr: "Bus" } ] },
+  { day: 2, where: "IST", items: [ { t: "", a: "Istanbul ziarah, night in Istanbul", d: "See the Istanbul & Bursa programme.", tr: "Bus" } ] },
+  { day: 3, where: "MD", items: [
+    { t: "04:55", a: "Check out in Istanbul, bus to Istanbul Airport for check-in", tr: "Bus", k: "out" },
+    { t: "08:55", a: "Depart Istanbul for Madinah", tr: "TK 108", k: "air" },
+    { t: "12:25", a: "Arrive Madinah: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" },
+    { t: "14:30", a: "Leave for the Madinah hotel", tr: "Bus", k: "move" },
+    { t: "15:40", a: "Arrive Madinah hotel, check in", tr: "—", k: "in" } ] },
+  { day: 4, where: "MD", items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] },
+  { day: 5, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
+  { day: 6, where: "MD", items: [
+    { t: "14:20", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
+    { t: "21:20", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] },
+  { day: 7, where: "MK", items: [
+    { t: "15:00", a: "Check out of Madinah, leave for Makkah (447 km)", d: "Bus passengers. Be in ihram. Make umrah niyyah at Bir Ali.", tr: "Bus", k: "out" },
+    { t: "15:00", a: "Train passengers: check out of Madinah, bus to Madinah train station", d: "Be in ihram before leaving.", tr: "Bus", k: "out" },
+    { t: "15:30", a: "Train passengers at Madinah Haramain station", d: "Make umrah niyyah at the station.", tr: "—" },
+    { t: "16:30", a: "Haramain train to Makkah (train passengers)", tr: "Train", k: "train" },
+    { t: "18:50", a: "Arrive Makkah, straight to hotel (train passengers)", tr: "Bus", k: "in" },
+    { t: "21:00", a: "Arrive Makkah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
+    { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] },
+  { day: 8, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 9, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: "Jabal Thur, Jabal Rahmah, Masjid Ji'ranah, past Arafah, Muzdalifah, Mina and Jamrah, and a stop at Jabal Nur.", tr: "Bus" } ] },
+  { day: 10, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiyah)", tr: "Bus" } ] },
+  { day: 11, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem) / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] },
+  { day: 12, where: "AIR", items: [
+    { t: "01:50", a: "Check out of Makkah hotel, go to King Abdulaziz Airport, Jeddah", tr: "Bus", k: "out" },
+    { t: "03:50", a: "At Jeddah airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" },
+    { t: "07:50", a: "Depart Jeddah for Istanbul", tr: "TK 115", k: "air" },
+    { t: "12:00", a: "Arrive Istanbul (transit 3 h 20 min)", tr: "—", k: "air" },
+    { t: "15:20", a: "Depart Istanbul for Kuala Lumpur", tr: "TK 62", k: "air" } ] },
+  { day: 13, where: "KL", items: [ { t: "06:35", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] },
+];
 const TEMPLATES = {
   "MH-MK": { name: "Makkah first · 12D/10N", desc: "Makkah 6 nights + Madinah 4 nights", anchor: "KLIA departure date (Day 1)", days: TPL_MK },
   "SV-TF": { name: "Taif first · 12D/11N", desc: "Taif 1 + Makkah 6 + Madinah 4 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TF },
@@ -887,6 +928,7 @@ const TEMPLATES = {
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
   "MH27-I": { name: "MH 27 Nov · GMC arrival · 14D/12N", desc: "Private GMC from the airport · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27I },
+  "TK-IST14": { name: "TK via Istanbul · Istanbul & Bursa first · 14D/12N", desc: "Istanbul/Bursa 3 + Madinah 4 + Makkah 5 nights · bus or train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_TK04 },
 };
 function tplOf(g) {
   if (g && Array.isArray(g.jadual) && g.jadual.length) return g.jadual;
@@ -900,7 +942,7 @@ const HIDE_MADINAH = true;
 const INTERCITY = /447 km|Haramain|train station|Makkah|Arrive Madinah, (hotel check-in|straight)/i;
 const MADINAH_SIDE = /Arrive Madinah:|Madinah hotel|Madinah airport|Prince Mohammed|Depart Madinah|Late check-out of Madinah/i;
 /* Nothing to send or tick at the Malaysian airport or in transit: KLIA, Senai, Dubai, and landing back home. */
-const OFFSHORE = /KLIA|Senai|Dubai|^Depart for Jeddah|^Depart Johor for Jeddah|^Arrive Kuala Lumpur|^Arrive Johor Bahru/i;
+const OFFSHORE = /KLIA|Senai|Dubai|^Depart for Jeddah|^Depart Johor for Jeddah|^Arrive Kuala Lumpur|^Arrive Johor Bahru|Bursa|Istanbul ziarah|^Arrive Istanbul|^Depart Istanbul|^Check out in Istanbul/i;
 const _noMd = new WeakMap();
 function withoutMadinah(days) {
   if (_noMd.has(days)) return _noMd.get(days);
@@ -909,7 +951,7 @@ function withoutMadinah(days) {
     const afterMadinah = (d.where === "AIR" || d.where === "KL") && lastCity === "MD"; // flying home from Madinah
     if (d.where === "MK" || d.where === "MD" || d.where === "TF") lastCity = d.where;
     const items = afterMadinah ? [] : d.items.filter(it => !OFFSHORE.test(it.a) && (d.where === "MD" ? (it.k === "train" || INTERCITY.test(it.a)) : !MADINAH_SIDE.test(it.a)));
-    const why = d.where === "MD" ? "In Madinah." : afterMadinah ? "Flying home from Madinah." : "At the Malaysian airport or in transit.";
+    const why = d.where === "MD" ? "In Madinah." : d.where === "IST" ? "In Istanbul / Bursa." : afterMadinah ? "Flying home from Madinah." : "At the Malaysian airport or in transit.";
     return items.length === d.items.length ? d : { ...d, lbl: dayLabel(d), items, hiddenWhy: why };
   });
   _noMd.set(days, out); return out;
@@ -1153,7 +1195,7 @@ function appts(date) {
 /* ---------- UI helpers ---------- */
 let toastT;
 function toast(msg) { const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800); }
-const WHERE = { MK: ["mk", "Makkah"], MD: ["md", "Madinah"], TF: ["move", "Taif"], AIR: ["air", "Going home"], KL: ["", "Malaysia"], belum: ["", "Not departed"], selesai: ["ok", "Completed"] };
+const WHERE = { MK: ["mk", "Makkah"], MD: ["md", "Madinah"], TF: ["move", "Taif"], IST: ["air", "Istanbul"], AIR: ["air", "Going home"], KL: ["", "Malaysia"], belum: ["", "Not departed"], selesai: ["ok", "Completed"] };
 function whereChip(w) { const [c, l] = WHERE[w] || ["", w]; return `<span class="chip ${c}">${l}</span>`; }
 function kindChip(k) { const m = { in: ["move", "Check-in"], out: ["move", "Check-out"], air: ["air", "Flight"], move: ["move", "Transfer"], train: ["md", "Train"] }[k]; return m ? `<span class="chip ${m[0]}">${m[1]}</span>` : ""; }
 function trTxt(it, g) { return it.tr && it.tr !== "—" ? it.tr + (it.tr === "Bus" && g && g.bas ? " " + g.bas : "") : ""; }
@@ -1189,7 +1231,9 @@ function tentativeText(g, n) {
   d.items.forEach(it => { const tr = trTxt(it, g); L.push((it.t ? it.t + "  " : "• ") + it.a + (tr ? " (" + tr + ")" : "")); if (it.d) L.push("   _" + it.d + "_"); });
   L.push("");
   if (g.mutawwif) L.push("Mutawwif: " + g.mutawwif + (g.telMutawwif ? " " + g.telMutawwif : ""));
-  const where = d.where === "AIR" ? (g.pakej === "MH-MD" ? "MK" : "MD") : d.where;
+  // Going home: the staff of the city the group leaves from (the last Makkah/Madinah day before this one).
+  const lastCity = d.where === "AIR" ? (tplOf(g).filter(x => x.day < d.day && (x.where === "MK" || x.where === "MD")).pop() || {}).where : null;
+  const where = d.where === "AIR" ? (lastCity || (g.pakej === "MH-MD" ? "MK" : "MD")) : d.where;
   const staff = PETUGAS_ROLE[where] ? CONTACTS.filter(c => PETUGAS_ROLE[where].test(c.r)) : [];
   if (staff.length) L.push("Staff: " + staff.map(c => c.n + " " + c.t).join(", "));
   return L.join("\n").trim();
