@@ -1103,12 +1103,14 @@ function groupInfo(g, where) {
 }
 /* Short group header used on every tab: code + name / Petugas / Hotel (pilgrims per hotel) / "Day 7 · Makkah".
    Before the trip or after it, the hotel line shows the first / last city the team handles. */
+// Group name for headers without the year: "MH 01 DEC 2026 (ex Senai)" -> "MH 01 DEC (ex Senai)".
+function gName(g) { return (g.nama || "").replace(/\s+20\d\d\b/g, "").replace(/\s{2,}/g, " ").trim(); }
 function groupHead(g, date, extra = "") {
   const T = tplOf(g); const n = groupDay(g, date); const w = groupWhere(g, date);
   const cities = T.map(d => d.where).filter(x => x === "MK" || x === "MD");
   const hw = w === "MK" || w === "MD" ? w : (w === "belum" ? cities[0] : cities[cities.length - 1]) || "MK";
   const day = n !== null ? dayLabel(T[n]) : w === "belum" ? "Starts " + fmtShort(g.tarikh) : "Finished";
-  return `<span class="ghx"><span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "—")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
+  return `<span class="ghx"><span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "—")}</span><b class="hgname">${esc(gName(g))}</b></span>
     ${groupInfo(g, hw)}<span class="hgsub">${esc(day)} · ${whereChip(w)}${extra}</span></span>`;
 }
 function hotelPax(g, where) {
@@ -1360,7 +1362,7 @@ function dayBlock(g, n, opts = {}) {
   return `<article class="dayblock ${opts.today ? "today" : ""} ${opts.past ? "past" : ""}">
     ${opts.showGroup ? `<button class="dayhead" data-act="homeToggle" data-k="${esc(clKey)}" aria-expanded="${open}">` : `<div class="dayhead">`}<div style="min-width:0">
       ${opts.showGroup ? `<div style="display:flex;flex-direction:column;gap:3px;min-width:0">
-        <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
+        <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(gName(g))}</b></span>
         ${groupInfo(g, d.where)}
         <span class="hgsub">${esc(dayLabel(d))} · ${whereChip(d.where)}${opts.today ? ' <span class="chip ok">Today</span>' : ""} · ${doneN}/${d.items.length} done</span></div></div>`
       : `<div class="row" style="gap:6px"><h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div>
@@ -1407,7 +1409,7 @@ function progList(date) {
     return `<div class="hgroup">
       <button class="hghead" data-act="homeToggle" data-k="${esc(key)}" aria-expanded="${open}">
         <span style="min-width:0;display:flex;flex-direction:column;gap:3px">
-          <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
+          <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(gName(g))}</b></span>
           ${groupInfo(g, list[0].where)}
           <span class="hgsub">${esc(list[0].lbl)} · ${whereChip(list[0].where)} · ${done}/${list.length} done${!open && next ? ` · next: ${esc((next.it.t ? next.it.t + " " : "") + next.it.a)}` : ""}</span>
         </span>
@@ -1784,7 +1786,7 @@ function viewChecklist() {
   const T = tplOf(g); const today = todayStr();
   const sentN = T.filter((_, n) => isSent(g.id, n)).length;
   return `<section class="row spread"><button class="btn small" data-act="backGroups">‹ All groups</button><span class="chip ${sentN === T.length ? "ok" : "warn"}">${sentN}/${T.length} schedules sent</span></section>
-  <section class="row spread" style="align-items:flex-end"><div><span class="chip grp">${esc(g.kod || "—")}</span><h2 style="margin-top:8px">${esc(g.nama)}</h2><div style="margin-top:4px">${(() => { const w = groupWhere(g, today); return groupInfo(g, w === "MK" || w === "MD" ? w : "MK"); })()}</div><div style="font-size:.8rem;color:var(--muted);margin-top:2px">${esc(pkgName(g))} · ${fmtShort(g.tarikh)} – ${fmtShort(addDays(g.tarikh, T.length - 1))}</div></div>
+  <section class="row spread" style="align-items:flex-end"><div><span class="chip grp">${esc(g.kod || "—")}</span><h2 style="margin-top:8px">${esc(gName(g))}</h2><div style="margin-top:4px">${(() => { const w = groupWhere(g, today); return groupInfo(g, w === "MK" || w === "MD" ? w : "MK"); })()}</div><div style="font-size:.8rem;color:var(--muted);margin-top:2px">${esc(pkgName(g))} · ${fmtShort(g.tarikh)} – ${fmtShort(addDays(g.tarikh, T.length - 1))}</div></div>
     <div style="min-width:160px;flex:0 1 220px"><div class="row spread" style="font-size:.75rem;color:var(--muted)"><span>Activities done</span><span class="mono">${groupPct(g)}%</span></div><div class="progress"><i style="width:${groupPct(g)}%"></i></div></div></section>
   <div class="cards days">${T.map((d, n) => { const dt = addDays(g.tarikh, n); return dayBlock(g, n, { today: dt === today, past: dt < today }); }).join("")}</div>`;
 }
@@ -2462,7 +2464,7 @@ function renderSheet(force) {
     const out = [...today.out, ...outT];
     const cards = out.map((m, i) => { const sent = !!prog(m.g.id).sent[m.sentKey];
       const head = i === 0 && today.out.length ? `<h3 class="msgsec">Send today · ${fmtShort(base)}</h3>` : i === today.out.length ? `<h3 class="msgsec">For tomorrow · ${fmtShort(tmr)}</h3>` : "";
-      return head + `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(m.g.nama || "")}</b></div>
+      return head + `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(gName(m.g))}</b></div>
         <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${esc(m.dr.name)} · ${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(m.date)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
         <textarea class="copybox" id="msg-${i}" style="min-height:180px" aria-label="Message for ${esc(m.g.kod || "")}">${esc(m.text)}</textarea>
         <div class="row"><button class="btn small primary" data-act="copyMsg" data-i="${i}">Copy</button><a class="btn small" href="https://wa.me/?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener">WhatsApp</a>
