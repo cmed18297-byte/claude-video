@@ -273,6 +273,9 @@ td.num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); }
 .dayblock.today { box-shadow: 0 0 0 2px var(--accent), var(--shadow-lift); }
 .dayblock.past { opacity: .72; }
 .dayhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+button.dayhead { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+button.dayhead:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 4px; border-radius: 8px; }
+button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 .dayhead h3 { margin: 0; font-family: var(--f-display); font-size: 1.05rem; font-weight: 800; }
 .dayhead .sub { font-size: .76rem; color: var(--muted); margin-top: 3px; }
 .ring { --p: 0; width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--ok) calc(var(--p) * 1%), var(--sunk) 0); }
@@ -1294,21 +1297,23 @@ function dayBlock(g, n, opts = {}) {
     return `<div class="cl-item ${dn ? "done" : ""}"><button class="tick sm ${S.pop === STATE_KEY(g.id, n, i) ? "pop" : ""}" aria-pressed="${dn}" aria-label="Mark done: ${esc(it.a)}" data-act="tick" data-g="${g.id}" data-n="${n}" data-i="${i}" ${S.readOnly ? "disabled" : ""}>✓</button>
       <div class="time ${it.t ? "" : "none"}">${it.t || "—"}</div>
       <div style="min-width:0"><div class="ev-title">${esc(it.a)}</div>${routeRibbon(it, date, g, n)}${kindChip(it.k) || tr ? `<div class="ev-meta" style="margin-top:3px">${kindChip(it.k)}${tr ? `<span>${esc(tr)}</span>` : ""}</div>` : ""}</div></div>`; }).join("");
+  // In the Checklist tab (showGroup) each group card folds open/closed like the Home cards.
+  const clKey = "cl:" + date + ":" + g.id; const open = !opts.showGroup || homeOpen(clKey);
   return `<article class="dayblock ${opts.today ? "today" : ""} ${opts.past ? "past" : ""}">
-    <div class="dayhead"><div style="min-width:0">
+    ${opts.showGroup ? `<button class="dayhead" data-act="homeToggle" data-k="${esc(clKey)}" aria-expanded="${open}">` : `<div class="dayhead">`}<div style="min-width:0">
       ${opts.showGroup ? `<div style="display:flex;flex-direction:column;gap:3px;min-width:0">
         <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
         ${groupInfo(g, d.where)}
         <span class="hgsub">${esc(dayLabel(d))} · ${whereChip(d.where)}${opts.today ? ' <span class="chip ok">Today</span>' : ""} · ${doneN}/${d.items.length} done</span></div></div>`
       : `<div class="row" style="gap:6px"><h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div>
       <div class="sub">${fmtD(date)}${hotel ? " · " + esc(hotel) : ""}</div></div>`}
-      ${ring(doneN, d.items.length)}</div>
-    <div class="sentrow">
+      ${opts.showGroup ? `<span class="row" style="gap:8px;flex-wrap:nowrap">${ring(doneN, d.items.length)}<span class="rchev">${CHEV}</span></span></button>` : `${ring(doneN, d.items.length)}</div>`}
+    ${open ? `<div class="sentrow">
       <button class="sentbtn ${S.pop === "sent:" + key ? "pop" : ""}" aria-pressed="${sent}" data-act="sentAll" data-g="${g.id}" data-n="${n}" ${S.readOnly ? "disabled" : ""}>${sent ? IC.check + "Sent & ticked · " + esc(fmtTs(sentAt)) : IC.send + "Schedule not sent yet"}</button>
       ${msgs.map((m, j) => `<button class="btn small ghost" data-act="copyTent" data-g="${g.id}" data-n="${n}" data-j="${j}">${IC.copy || ""}Copy WhatsApp · ${esc(m.dr.name)}</button>`).join("")}
     </div>
     ${S.copyOpen && S.copyOpen.startsWith(key + ":") && msgs[+S.copyOpen.split(":").pop()] ? `<textarea class="copybox" id="copy-${g.id}-${n}" readonly aria-label="Message text">${esc(msgs[+S.copyOpen.split(":").pop()].text)}</textarea>` : ""}
-    <div class="cl">${items}</div>
+    <div class="cl">${items}</div>` : ""}
   </article>`;
 }
 function emptyState(msg, extra = "") { return `<div class="timeline"><div class="empty">${IC.star}<div>${msg}</div>${extra}</div></div>`; }
@@ -1423,7 +1428,10 @@ function viewHari() {
     </div>`; }).join("");
   const body = !today.length ? emptyState(S.groups.length ? "No active group is on the itinerary for this date." : "No groups yet. Add your first group in the Groups tab.",
       next ? `<button class="btn primary" data-act="goto" data-d="${next.tarikh}">Jump to ${esc(next.kod || next.nama)} · ${fmtShort(next.tarikh)}</button>` : "")
-    : S.hariMode === "masa" ? `<div class="timeline">${rows}</div>` : `<div class="cards days">${today.map(({ g, n }) => dayBlock(g, n, { showGroup: true })).join("")}</div>`;
+    : S.hariMode === "masa" ? `<div class="timeline">${rows}</div>` : (() => {
+      const allOpen = today.every(({ g }) => homeOpen("cl:" + date + ":" + g.id));
+      const tools = today.length > 1 ? `<div class="gtools"><button class="btn small ghost" data-act="clAll" data-v="${allOpen ? "0" : "1"}">${allOpen ? "Collapse all" : "Expand all"}</button></div>` : "";
+      return `${tools}<div class="cards days">${today.map(({ g, n }) => dayBlock(g, n, { showGroup: true })).join("")}</div>`; })();
   const evPct = events.length ? Math.round(doneCount / events.length * 100) : 0;
   const sentPct = today.length ? Math.round((today.length - unsent.length) / today.length * 100) : 0;
 
@@ -2451,6 +2459,7 @@ document.addEventListener("click", async e => {
     try { await navigator.clipboard.writeText(txt); toast("Copied “" + m.dr.name + "”. Paste it in WhatsApp."); }
     catch (err) { S.copyOpen = g.id + ":" + b.dataset.n + ":" + (+b.dataset.j || 0); render(); const ta = document.getElementById("copy-" + g.id + "-" + b.dataset.n); if (ta) { ta.focus(); ta.select(); } toast("Long-press the text to copy it"); }
   }
+  else if (act === "clAll") { const on = b.dataset.v === "1"; S.groups.filter(isActive).forEach(g => setHomeOpen("cl:" + S.date + ":" + g.id, on)); render(); }
   else if (act === "hariMode") { S.hariMode = b.dataset.m; S.lastView = null; try { localStorage.setItem("umrah-ops-harimode", S.hariMode); } catch (e) {} render(); }
   else if (act === "rToggle") { S.just = b.dataset.id; S.openR[b.dataset.id] = !S.openR[b.dataset.id]; render(); if (S.openR[b.dataset.id]) setTimeout(() => { const el = document.getElementById("rn-" + b.dataset.id); if (el && !el.value) el.focus(); }, 50); }
   else if (act === "rAll") { const on = b.dataset.v === "1"; S.rooms.forEach(r => { S.openR[r.id] = on; }); render(); }
