@@ -1044,6 +1044,19 @@ function groupDay(g, date) { if (!g.tarikh) return null; const n = diffDays(date
 function groupWhere(g, date) { const n = groupDay(g, date); if (n === null) return diffDays(date, g.tarikh || date) < 0 ? "belum" : "selesai"; return tplOf(g)[n].where; }
 function hotelFor(g, where) { return where === "MK" ? g.hotelMakkah : where === "MD" ? g.hotelMadinah : where === "TF" ? g.hotelTaif : ""; }
 function cityRooms(g, city) { return S.rooms.filter(r => r.groupId === g.id && r.bandar === city); }
+/* Short hotel codes, as in the booking codes (DAN/OLA, DT/SRO...). */
+const HOTEL_SHORT = [[/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNO"], [/mira/i, "MA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
+function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name || "")); return m ? m[1] : (name || "").trim(); }
+/* "OLA 16 · SRO 9": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
+function hotelPax(g, where) {
+  const city = where === "MK" ? "Makkah" : where === "MD" ? "Madinah" : "";
+  const counts = new Map();
+  if (city) cityRooms(g, city).forEach(r => { if (/staff/i.test(r.jenis || "")) return;
+    const n = (r.penghuni || "").split(/;\s*/).filter(s => s.trim() && !/^STAFF\b|PETUGAS/i.test(s)).length;
+    const k = hotelShort(r.hotel); counts.set(k, (counts.get(k) || 0) + n); });
+  if (counts.size) return [...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ");
+  return (hotelFor(g, where) || "").split("/").map(s => hotelShort(s)).filter(Boolean).join(" · ");
+}
 function pKey(gid, day, i) { return "d" + day + "i" + i; }
 function prog(gid) { const p = S.progress[gid] || {}; if (p.done || p.sent) return { done: p.done || {}, sent: p.sent || {} }; return { done: p, sent: {} }; }
 function isDone(gid, day, i) { return !!prog(gid).done[pKey(gid, day, i)]; }
@@ -1318,7 +1331,7 @@ function progList(date) {
       <button class="hghead" data-act="homeToggle" data-k="${esc(key)}" aria-expanded="${open}">
         <span style="min-width:0;display:flex;flex-direction:column;gap:3px">
           <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
-          ${(() => { const hotel = hotelFor(g, list[0].where); const lines = [];
+          ${(() => { const hotel = hotelPax(g, list[0].where); const lines = [];
             if (g.ketua) lines.push(`<span><b>Petugas</b>${esc(g.ketua)}${g.telKetua ? " · " + esc(g.telKetua) : ""}</span>`);
             if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
             return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : ""; })()}
