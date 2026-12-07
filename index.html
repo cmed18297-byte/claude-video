@@ -1925,12 +1925,12 @@ function viewBilik() {
   // busiest first, with the pilgrim count.
   const hotelPaxN = new Map();
   const todayR = todayStr(); const stillIn = r => { const out = parseEnDate(r.keluar); return !out || out >= todayR; }; // not checked out yet
-  S.rooms.filter(r => r.hotel && (!F.g || r.groupId === F.g) && (!F.c || r.bandar === F.c) && (F.g || S.showReturned || (!returned(gById(r.groupId)) && stillIn(r))))
+  S.rooms.filter(r => r.hotel && (!F.g || r.groupId === F.g) && r.bandar === "Makkah" && (F.g || S.showReturned || (!returned(gById(r.groupId)) && stillIn(r))))
     .forEach(r => hotelPaxN.set(r.hotel, (hotelPaxN.get(r.hotel) || 0) + (r.penghuni || "").split(/;\s*/).filter(Boolean).length));
   if (F.h && !hotelPaxN.has(F.h)) hotelPaxN.set(F.h, 0);
   const hotels = [...hotelPaxN].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const cities = ["Taif", "Makkah", "Madinah"].filter(c => S.rooms.some(r => r.bandar === c && (!F.g || r.groupId === F.g)));
-  let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && (!F.c || r.bandar === F.c));
+  const cities = []; // this team works in Makkah: the Rooms tab only shows Makkah rooms (no city switch)
+  let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && r.bandar === "Makkah");
   const goneN = F.g || S.showReturned ? 0 : base.filter(r => returned(gById(r.groupId))).length;
   if (goneN) base = base.filter(r => !returned(gById(r.groupId)));
   if (F.q) { const q = F.q.toLowerCase(); base = base.filter(r => [r.penghuni, r.bilik, r.slot, r.ref, r.conf].some(x => String(x || "").toLowerCase().includes(q))); }
