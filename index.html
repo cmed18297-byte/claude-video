@@ -1617,15 +1617,20 @@ Masa berkumpul : {masa}⏰
  ***Mohon jemaah boleh tepati masa yang diberikan kerana bas tidak boleh parking lama, dikhuatiri dihalau oleh polis. Sekiranya jemaah lambat mahupun tidak turut serta ataupun mengalami kesulitan, sila maklum di dalam group ini.
 
 Moga dalam makluman semua, insyaAllah` });
-DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", match: "First umrah", send: "same", text: `Assalamualaikum
+/* Post-mortem after the first umrah: the same afternoon when the group reached the Makkah hotel before noon,
+   otherwise the next afternoon. The Safwah line only shows for groups with pilgrims at Safwah. */
+DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", trigger: "postmortem", send: "same", text: `Assalamualaikum Para Jemaah Yang dihormati oleh Allah SWT✨
 
-InsyaAllah petang ini selepas asar akan diadakan postmortem umrah.
+Petang ni akan diadakan POST MORTEM UMRAH
 
-Hotel : Olayan Ajyad
-Tempat : dewan makan tingkat M
-Masa : 4.15pm selepas asar
+Tarikh :  {tarikh_bulan} ({hari_besar})
+Tempat : Hotel Olayan Ajyad (TINGKAT M)
+Masa : 4:45 (Selepas asar)
 
-Bagi jemaah yang tidak tahu dimana hotel olayan, boleh tggu di lobby hotel masing2.` });
+
+✨Bagi jemaah yang berada di hotel (Safwah), sekiranya dapat hadir boleh datang terus ke Tingkat M ya..
+
+✨ Mudah-mudahan Allah mengurniakan kebaikan di atas segala usaha yang dilakukan... Aamiin Ya Rabb 🤲🤲🤲` });
 /* Morning of the move from Makkah to Madinah. {masa_bas} = 30 min before the bus leaves, {masa_train} = 15 min before the
    bus to the train station. A line whose time is blank (no bus or no train passengers that day) is left out. */
 DEFAULT_DRAFTS.push({ key: "gerak-madinah", name: "Reminder: leaving for Madinah (bus & train)", trigger: "depart-madinah", send: "same", text: `Assalamualaikum para tetamu Allah yg dikasihi, sekadar ingatan mesra tentative berangkat ke Madinah.
@@ -1690,6 +1695,17 @@ function messagesFor(date, mode = "tomorrow") {
         const pv = tplOf(g)[n - 1];
         if (d.where === "MK" && (!pv || !["MK", "TF"].includes(pv.where)) && (!dr.hotel || inHotel(g, dr.hotel)))
           out.push({ g, n, it: { t: "", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, {}, d.where) });
+      }
+      // postmortem: the afternoon after the first umrah (same day if the group checked in before noon, else the next day)
+      if (dr.trigger === "postmortem") {
+        const T = tplOf(g);
+        const firstUmrah = x => x && x.items.some(it => /First umrah/i.test(it.a));
+        const lateArrival = x => { const inn = x.items.find(it => it.k === "in" && it.t); return !!inn && inn.t >= "12:00"; };
+        const today = firstUmrah(d) && !lateArrival(d), nextDay = n > 0 && firstUmrah(T[n - 1]) && lateArrival(T[n - 1]);
+        if (d.where === "MK" && (today || nextDay)) {
+          const text = fillDraft(dr, g, date, { t: "16:45" }, d.where).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
+          out.push({ g, n, it: { t: "16:45", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
+        }
       }
       // depart-madinah: the day the group leaves Makkah for Madinah by bus and/or Haramain train
       if (dr.trigger === "depart-madinah") {
