@@ -1096,9 +1096,10 @@ function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name ||
 /* "OLA 16 · SRO 9 · SNOOD 4 · MIRA 30": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
 /* "Petugas <name>" and "Hotel OLA 12 · SRO 7" lines, used on Home and the checklist header.
    Leader's own name only: drop "bin/binti ..." (father's name); no phone number. */
+function ketuaShort(g) { return (g.ketua || "").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p)\s.*$/i, "").trim(); }
 function groupInfo(g, where) {
   const lines = [];
-  const ketua = (g.ketua || "").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p)\s.*$/i, "").trim();
+  const ketua = ketuaShort(g);
   if (ketua) lines.push(`<span><b>Petugas</b>${esc(ketua)}</span>`);
   const hotel = hotelPax(g, where);
   if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
@@ -1913,11 +1914,11 @@ function bySection(list, keyOf, render) {
   const ord = k => { const g = gById(k); return g ? (g.tarikh || "") + (g.kod || "") : "~"; };
   return [...m.keys()].sort((a, b) => ord(a).localeCompare(ord(b))).map(k => render(k, m.get(k))).join("");
 }
-/* Short dropdown label: "MH27 · 27 Nov", or the person / part of the name that tells it apart: "FIT30 · Daniel Hakim". */
+/* Short dropdown label with the petugas: "MH27 · 27 Nov · Ustaz Mohd Ruduan", "FIT30 · Daniel Hakim · Ustaz Haji Mohammad Firdaus". */
 function groupShort(g) {
   const nm = g.nama || ""; const m = nm.match(/\s[-–]\s(.+)$/) || nm.match(/\(([^)]+)\)\s*$/);
   const tail = m ? m[1].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : (g.tarikh ? fmtShort(g.tarikh) : "");
-  return [g.kod || nm, tail].filter(Boolean).join(" · ") + (g.arkib ? " (archived)" : "");
+  return [g.kod || nm, tail, ketuaShort(g)].filter(Boolean).join(" · ") + (g.arkib ? " (archived)" : "");
 }
 function viewBilik() {
   const F = S.roomFilter;
