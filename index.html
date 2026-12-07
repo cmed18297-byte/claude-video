@@ -1112,6 +1112,14 @@ function prog(gid) { const p = S.progress[gid] || {}; if (p.done || p.sent) retu
 function isDone(gid, day, i) { return !!prog(gid).done[pKey(gid, day, i)]; }
 function isSent(gid, n) { return !!prog(gid).sent["d" + n]; }
 function isActive(g) { return !g.arkib; }
+/* This team runs the Makkah side: once a group has left Makkah (the day after its last Makkah day, i.e. after the
+   bus/train to Madinah or the trip to the airport), it drops off Checklist, Groups (moves to Archive) and Itinerary. */
+function leftMakkah(g, date) {
+  if (!g.tarikh) return false;
+  const T = tplOf(g); let lastMk = -1; T.forEach((d, i) => { if (d.where === "MK") lastMk = i; });
+  if (lastMk < 0) return false;
+  return diffDays(date, g.tarikh) > lastMk + 1;
+}
 // Group has flown home (or was archived by hand).
 function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai"); }
 
@@ -1440,7 +1448,7 @@ function viewHome() {
 function viewHari() {
   const date = S.date;
   let paxMk = 0, paxMd = 0, nMk = 0, nMd = 0;
-  const active = S.groups.filter(isActive); const today = [];
+  const active = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)); const today = [];
   active.forEach(g => { const n = groupDay(g, date); const w = groupWhere(g, date);
     if (w === "MK") { nMk++; paxMk += +g.pax || 0; } if (w === "MD") { nMd++; paxMd += +g.pax || 0; }
     if (n !== null) today.push({ g, n }); });
@@ -1758,7 +1766,7 @@ function groupForm(g) {
 function viewGroup() {
   const date = todayStr();
   const ended = g => !g.arkib && groupWhere(g, date) === "selesai";
-  const inArchive = g => g.arkib || ended(g);
+  const inArchive = g => g.arkib || ended(g) || leftMakkah(g, date);
   const inMk = g => !g.arkib && groupWhere(g, date) === "MK";
   const fc = { aktif: S.groups.filter(g => !inArchive(g)).length, makkah: S.groups.filter(inMk).length, arkib: S.groups.filter(inArchive).length };
   const shown = S.groups.filter(g => S.groupFilter === "arkib" ? inArchive(g) : S.groupFilter === "makkah" ? inMk(g) : !inArchive(g))
@@ -1817,7 +1825,7 @@ function viewGroup() {
     </div>
     ${showForm ? "" : `<button class="btn primary" data-act="newGroup" ${S.readOnly ? "disabled" : ""}>+ Add group</button>`}
   </section>
-  ${S.groupFilter === "arkib" ? `<div class="notice">Groups that have flown home move here automatically. Groups you archive by hand (e.g. once they leave Makkah) are hidden from Today. Their rooms, complaints and checklists are kept.</div>` : ""}
+  ${S.groupFilter === "arkib" ? `<div class="notice">Groups that have left Makkah (gone to Madinah or flown home) move here automatically. Groups you archive by hand (e.g. once they leave Makkah) are hidden from Today. Their rooms, complaints and checklists are kept.</div>` : ""}
   ${cards ? `${shown.length > 1 ? `<div class="gtools"><button class="btn small ghost" data-act="gAll" data-v="${shown.every(g => S.openG[g.id]) ? "0" : "1"}">${shown.every(g => S.openG[g.id]) ? "Collapse all" : "Expand all"}</button></div>` : ""}<div class="glist">${cards}</div>` : emptyState(S.groupFilter === "arkib" ? "Nothing archived yet." : S.groupFilter === "makkah" ? "No group is in Makkah today." : "No active groups. Tap + Add group to start.")}`;
 }
 
@@ -2068,7 +2076,7 @@ function viewTrain() {
 function viewJadual() {
   const today = todayStr();
   const F = S.itFilter || "aktif";
-  const list = S.groups.filter(g => g.tarikh && (F === "semua" ? true : !g.arkib && groupWhere(g, today) !== "selesai"))
+  const list = S.groups.filter(g => g.tarikh && (F === "semua" ? true : !g.arkib && groupWhere(g, today) !== "selesai" && !leftMakkah(g, today)))
     .sort((a, b) => a.tarikh.localeCompare(b.tarikh) || (a.kod || "").localeCompare(b.kod || ""));
   const chev = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>';
   const cards = list.map(g => {
