@@ -873,6 +873,14 @@ const TPL_SV30F = [
     { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
     { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
 ];
+/* MH 05 DEC 2026 B: Makkah first 12D/10N; Tan'eem on day 5, Taif on day 6 (10 Dec), bus to Madinah 15:00 on Friday. */
+const TPL_M05B = TPL_MK.map(d =>
+  d.day === 4 ? { ...d, items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", tr: "Bus" } ] } :
+  d.day === 5 ? { ...d, items: [ { t: "", a: "Free time / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] } :
+  d.day === 6 ? { ...d, items: [
+    { t: "12:00", a: "Check out of Makkah hotel", d: "Official check-out time. Keep luggage in the lobby until the bus arrives.", tr: "—", k: "out" },
+    { t: "15:00", a: "Leave for Madinah (447 km)", tr: "Bus", k: "move" },
+    { t: "21:00", a: "Arrive Madinah, hotel check-in", tr: "Bus", k: "in" } ] } : d);
 /* SV 04 DEC 2026, Taif first: most go by bus to Madinah on 11 Dec, the pilgrims tagged Train take the 17:00 Haramain train. */
 const TPL_TFX = TPL_TF.map(d => d.day !== 8 ? d : { ...d, lbl: "Day 8", items: [
   { t: "12:00", a: "Check out of Makkah hotel", d: "Official check-out time. Keep luggage in the lobby until the bus arrives.", tr: "—", k: "out" },
@@ -937,6 +945,7 @@ const TEMPLATES = {
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
   "MH27-I": { name: "MH 27 Nov · GMC arrival · 14D/12N", desc: "Private GMC from the airport · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27I },
+  "MH05-B": { name: "MH 05 Dec B · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif on 10 Dec · bus to Madinah 15:00", anchor: "KLIA departure date (Day 1)", days: TPL_M05B },
   "SV-TF-X": { name: "Taif first · 12D/11N · bus or train to Madinah", desc: "Taif 1 + Makkah 6 + Madinah 4 nights · Haramain train 17:00 for those tagged Train", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TFX },
   "TK-IST14": { name: "TK via Istanbul · Istanbul & Bursa first · 14D/12N", desc: "Istanbul/Bursa 3 + Madinah 4 + Makkah 5 nights · bus or train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_TK04 },
 };
