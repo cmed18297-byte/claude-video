@@ -1332,7 +1332,9 @@ function progList(date) {
         <span style="min-width:0;display:flex;flex-direction:column;gap:3px">
           <span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "")}</span><b class="hgname">${esc(g.nama || "")}</b></span>
           ${(() => { const hotel = hotelPax(g, list[0].where); const lines = [];
-            if (g.ketua) lines.push(`<span><b>Petugas</b>${esc(g.ketua)}${g.telKetua ? " · " + esc(g.telKetua) : ""}</span>`);
+            // Leader's own name only: drop "bin/binti ..." (father's name); no phone number here.
+            const ketua = (g.ketua || "").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p)\s.*$/i, "").trim();
+            if (ketua) lines.push(`<span><b>Petugas</b>${esc(ketua)}</span>`);
             if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
             return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : ""; })()}
           <span class="hgsub">${esc(list[0].lbl)} · ${whereChip(list[0].where)} · ${done}/${list.length} done${!open && next ? ` · next: ${esc((next.it.t ? next.it.t + " " : "") + next.it.a)}` : ""}</span>
