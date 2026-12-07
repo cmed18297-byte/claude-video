@@ -1045,9 +1045,9 @@ function groupWhere(g, date) { const n = groupDay(g, date); if (n === null) retu
 function hotelFor(g, where) { return where === "MK" ? g.hotelMakkah : where === "MD" ? g.hotelMadinah : where === "TF" ? g.hotelTaif : ""; }
 function cityRooms(g, city) { return S.rooms.filter(r => r.groupId === g.id && r.bandar === city); }
 /* Short hotel codes, as in the booking codes (DAN/OLA, DT/SRO...). */
-const HOTEL_SHORT = [[/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNO"], [/mira/i, "MA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
+const HOTEL_SHORT = [[/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
 function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name || "")); return m ? m[1] : (name || "").trim(); }
-/* "OLA 16 · SRO 9": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
+/* "OLA 16 · SRO 9 · SNOOD 4 · MIRA 30": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
 function hotelPax(g, where) {
   const city = where === "MK" ? "Makkah" : where === "MD" ? "Madinah" : "";
   const counts = new Map();
