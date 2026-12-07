@@ -78,6 +78,8 @@
   let queue = ls.get(QUEUE_KEY, []);     // [{ op, col, id, data }]
   const listeners = {};
   let live = false, lastError = "";
+  const SYNC_KEY = "umrah-last-sync-v1";
+  let lastSync = ls.get(SYNC_KEY, 0);     // when this phone last got the full data from the server
   // Groups deleted on purpose (settings/deleted). Nothing tied to them is re-sent from a phone's old copy.
   let goneGroups = (store.settings && store.settings.deleted && store.settings.deleted.groups) || [];
   const isGone = (col, id, data) => goneGroups.length > 0 && (
@@ -121,7 +123,7 @@
     }
     Object.keys(store).forEach(k => delete store[k]); Object.assign(store, fresh);
     queue.forEach(applyLocal); // unsent local changes stay visible
-    live = true; lastError = ""; persist(); emitAll();
+    live = true; lastError = ""; lastSync = Date.now(); ls.set(SYNC_KEY, lastSync); persist(); emitAll();
   }
   let flushing = false;
   async function flush() {
@@ -143,22 +145,56 @@
       }
     } finally { flushing = false; }
   }
-  window.addEventListener("online", () => { flush(); fetchAll().catch(() => {}); });
   setInterval(flush, 15000);
-  window.umrahSync = () => ({ offline: !navigator.onLine, pending: queue.length, live, error: lastError });
-  window.addEventListener("focus", () => { flush(); if (navigator.onLine) fetchAll().catch(() => {}); });
+  window.umrahSync = () => ({ offline: !navigator.onLine, pending: queue.length, live, error: lastError, lastSync });
 
-  async function start() {
-    await authed;
-    sb.channel("docs-live")
+  /* Phones put an installed app to sleep in the background and the live connection dies quietly.
+     Whenever the app comes back to the screen (or the signal returns), send waiting changes,
+     reload everything from the server and reconnect the live feed if it dropped. */
+  let channel = null, refreshing = null, lastRefresh = 0;
+  function refresh(force) {
+    if (!navigator.onLine || !session) return Promise.resolve();
+    if (refreshing) return refreshing;
+    if (!force && Date.now() - lastRefresh < 5000) return Promise.resolve();
+    lastRefresh = Date.now();
+    refreshing = (async () => {
+      try {
+        await sb.auth.getSession(); // refreshes an expired token before reading
+        if (channel && channel.state !== "joined" && channel.state !== "joining") { sb.removeChannel(channel); channel = null; subscribe(); }
+        await flush();
+        await fetchAll();
+      } catch (e) { lastError = e.message || String(e); emitAll(); }
+      finally { refreshing = null; }
+    })();
+    return refreshing;
+  }
+  window.umrahRefresh = () => refresh(true);
+  window.addEventListener("online", () => refresh(true));
+  window.addEventListener("focus", () => refresh());
+  window.addEventListener("pageshow", () => refresh());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+  // Safety net: while the app is on screen, check the server every 2 minutes even if the live feed looks fine.
+  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 120000);
+
+  function subscribe() {
+    channel = sb.channel("docs-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "docs" }, p => {
         const row = p.eventType === "DELETE" ? p.old : p.new; if (!row || !row.collection) return;
         if (queue.some(q => q.col === row.collection && q.id === row.id)) return; // our own pending write wins
         if (p.eventType === "DELETE") { if (store[row.collection]) delete store[row.collection][row.id]; }
         else (store[row.collection] = store[row.collection] || {})[row.id] = row.data;
+        lastSync = Date.now(); ls.set(SYNC_KEY, lastSync);
         persist(); emit(row.collection);
       })
-      .subscribe(status => { if (status === "SUBSCRIBED") fetchAll().catch(e => { lastError = e.message; }); });
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") fetchAll().catch(e => { lastError = e.message; });
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { live = false; emitAll(); }
+      });
+  }
+
+  async function start() {
+    await authed;
+    subscribe();
     fetchAll().catch(e => { lastError = e.message; emitAll(); });
     flush();
   }

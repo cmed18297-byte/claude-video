@@ -1163,7 +1163,10 @@ function syncUI() {
   const sy = window.umrahSync ? window.umrahSync() : null;
   if (sy && sy.error && !sy.offline) { dot.classList.add("local"); txt.textContent = `Server refused changes · ${sy.pending} waiting`; return; }
   if (sy && (sy.offline || sy.pending)) { dot.classList.add("local"); txt.textContent = sy.offline ? `Offline${sy.pending ? " · " + sy.pending + " change" + (sy.pending > 1 ? "s" : "") + " waiting" : " · showing saved data"}` : `Saving ${sy.pending} change${sy.pending > 1 ? "s" : ""}…`; return; }
-  if (S.mode === "live") { dot.classList.add("live"); txt.textContent = "Live, shared" + ro; }
+  const age = sy && sy.lastSync ? Date.now() - sy.lastSync : Infinity;
+  const ago = !isFinite(age) ? "" : age < 60000 ? "just now" : age < 3600000 ? Math.round(age / 60000) + " min ago" : new Date(sy.lastSync).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (S.mode === "live" && age > 300000) { dot.classList.add("local"); txt.textContent = `Updated ${ago} · tap to refresh` + ro; }
+  else if (S.mode === "live") { dot.classList.add("live"); txt.textContent = `Live · updated ${ago}` + ro; }
   else if (S.mode === "local") { dot.classList.add("local"); txt.textContent = "This device only"; }
   else if (S.mode === "slow") txt.textContent = "Data delayed" + ro;
   else if (S.mode === "error") txt.textContent = "Disconnected";
@@ -2549,6 +2552,8 @@ document.addEventListener("submit", async e => {
   S.view = h && VIEWS.includes(h) && h !== "home" ? h : "home"; if (location.hash !== "#" + S.view) history.replaceState(null, "", "#" + S.view);
   tickClock(); setInterval(tickClock, 15000);
   window.addEventListener("online", syncUI); window.addEventListener("offline", syncUI); setInterval(syncUI, 5000);
+  const syncEl = document.getElementById("sync");
+  if (syncEl) { syncEl.style.cursor = "pointer"; syncEl.title = "Tap to refresh"; syncEl.onclick = async () => { if (!window.umrahRefresh) return; document.getElementById("syncText").textContent = "Refreshing…"; await window.umrahRefresh(); syncUI(); }; }
   boot();
 })();
 </script>
