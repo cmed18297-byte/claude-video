@@ -603,7 +603,6 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
   <div class="wrap">
     <nav class="tabs" role="tablist">
       <button role="tab" id="tab-home" aria-selected="true" data-view="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="lbl">Home</span><span id="homeBadge"></span></button>
-      <button role="tab" id="tab-hari" aria-selected="false" data-view="hari"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg><span class="lbl">Checklist</span></button>
       <button role="tab" id="tab-group" aria-selected="false" data-view="group"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg><span class="lbl">Groups</span></button>
       <button role="tab" id="tab-bilik" aria-selected="false" data-view="bilik"><svg class="i" viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="2"/></svg><span class="lbl">Rooms</span></button>
       <button role="tab" id="tab-aduan" aria-selected="false" data-view="aduan"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3.5M12 13.6v.01"/></svg><span class="lbl">Complaints</span><span id="aduanBadge"></span></button>
@@ -1429,6 +1428,13 @@ function homeSection(key, title, sub, meta, body) {
   const open = homeOpen(key);
   return `<section class="prog"><button class="dayhd sechead" data-act="homeToggle" data-k="${key}" aria-expanded="${open}"><h2>${title}<span>${sub}</span></h2><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="eyebrow">${meta}</span><span class="rchev">${CHEV}</span></span></button>${open ? body : ""}</section>`;
 }
+/* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
+function checklistCards(date) {
+  const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null)
+    .sort((a, b) => (a.g.kod || "").localeCompare(b.g.kod || ""));
+  if (!list.length) return `<div class="timeline"><div class="empty" style="padding:20px">${IC.star}<div>No group programme on ${fmtShort(date)}.</div></div></div>`;
+  return `<div class="cards days">${list.map(({ g, n }) => dayBlock(g, n, { showGroup: true, today: date === todayStr() })).join("")}</div>`;
+}
 function viewHome() {
   const real = todayStr(); const date = S.homeDate || real; const tmr = addDays(date, 1); const p = mkParts();
   const isToday = date === real; const isTmr = date === addDays(real, 1); const isYest = date === addDays(real, -1);
@@ -1440,9 +1446,9 @@ function viewHome() {
   const groupsT = new Set(evT.map(e => e.g.id)).size, groupsM = new Set(evM.map(e => e.g.id)).size;
   const hr = +p.hour; const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   const dayKeys = [["sec:1", date], ["sec:2", tmr]];
-  const allOpen = homeOpen("pend") && dayKeys.every(([k, d]) => dayEvents(d).every(e => homeOpen("g:" + d + ":" + e.g.id)));
+  const allOpen = homeOpen("pend") && S.groups.every(g => groupDay(g, date) === null || homeOpen("cl:" + date + ":" + g.id)) && dayEvents(tmr).every(e => homeOpen("g:" + tmr + ":" + e.g.id));
   return `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div>
-      <div class="row"><button class="btn small" data-act="report">Daily report</button><button class="btn small primary" data-act="goto" data-d="${date}">Open checklist</button>${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
+      <div class="row"><button class="btn small" data-act="report">Daily report</button>${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
     <section class="row spread">
       <div class="datebar">
         <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
@@ -1461,7 +1467,7 @@ function viewHome() {
       </button>
       ${pend.length && openP ? `<div class="plist">${shown.map(x => `<button class="pitem" data-act="${x.act}" ${x.d ? `data-d="${x.d}"` : ""} ${x.pid ? `data-pid="${x.pid}"` : ""} ${x.gid ? `data-gid="${x.gid}"` : ""}><span class="dot2 ${x.sev}"></span><span style="min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></span><span class="go">${x.go} ›</span></button>`).join("")}${pend.length > 3 ? `<button class="pitem" data-act="pendToggle" style="grid-template-columns:1fr"><span class="go" style="text-align:center">${all ? "Show fewer" : "Show all " + pend.length + " issues"}</span></button>` : ""}</div>` : ""}
     </section>
-    ${homeSection("sec:1", name1, fmtShort(date), `${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done`, progList(date))}
+    ${homeSection("sec:1", name1, fmtShort(date), `${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done`, checklistCards(date))}
     ${homeSection("sec:2", name2, fmtShort(tmr), `${groupsM} group${groupsM === 1 ? "" : "s"} · ${evM.length} activities`, progList(tmr))}`;
 }
 function viewHari() {
@@ -2511,7 +2517,7 @@ function render() {
 }
 
 /* ---------- events ---------- */
-const VIEWS = ["home", "hari", "group", "bilik", "aduan", "jadual"];
+const VIEWS = ["home", "group", "bilik", "aduan", "jadual"]; // the Checklist tab is part of Home now
 function setView(v) { S.view = v; try { localStorage.setItem("umrah-ops-view", v); } catch (e) {} if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) setView(b.dataset.view); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
@@ -2548,7 +2554,7 @@ document.addEventListener("click", async e => {
   if (act === "aduanPerson") { const p = people().get(b.dataset.pid); if (p) { const r = curRoom(p, todayStr()) || p.rooms[0]; S.sheet = null; S.skipPreserve = true; S.aduanPrefill = { groupId: p.groupId, bilik: r ? roomLabel(r) : "" }; setView("aduan"); setTimeout(() => { const d = document.getElementById("ad-p"); if (d) d.value = displayName(p.nama); }, 0); } return; }
   if (act === "day") { S.date = addDays(S.date, +b.dataset.d); render(); }
   else if (act === "today") { S.date = todayStr(); render(); }
-  else if (act === "goto") { S.date = b.dataset.d; if (S.view === "hari") { S.lastView = null; render(); } else setView("hari"); }
+  else if (act === "goto") { S.date = b.dataset.d; S.homeDate = b.dataset.d === todayStr() ? null : b.dataset.d; if (S.view === "home") { S.lastView = null; render(); } else setView("home"); }
   else if (act === "tick") {
     const gid = b.dataset.g, k = pKey(gid, b.dataset.n, b.dataset.i);
     const p = prog(gid); const cur = { ...p.done };
@@ -2645,7 +2651,7 @@ document.addEventListener("click", async e => {
   else if (act === "hToday") { S.homeDate = null; render(); }
   else if (act === "homeToggle") { const k = b.dataset.k; setHomeOpen(k, !homeOpen(k)); render(); }
   else if (act === "homeAll") { const on = b.dataset.v === "1"; setHomeOpen("pend", on); setHomeOpen("sec:1", true); setHomeOpen("sec:2", true);
-    b.dataset.dates.split(",").forEach(d => dayEvents(d).forEach(e => setHomeOpen("g:" + d + ":" + e.g.id, on))); render(); }
+    b.dataset.dates.split(",").forEach(d => { dayEvents(d).forEach(e => setHomeOpen("g:" + d + ":" + e.g.id, on)); S.groups.forEach(g => setHomeOpen("cl:" + d + ":" + g.id, on)); }); render(); }
   else if (act === "pendToggle") { S.pendOpen = !S.pendOpen; render(); }
   else if (act === "roomsNoNo") { Object.assign(S.roomFilter, { g: b.dataset.gid, h: "", c: "", q: "", m: "", f: "", s: "", n: "1" }); setView("bilik"); }
   else if (act === "goAduan") { S.aduanFilter.st = "buka"; setView("aduan"); }
