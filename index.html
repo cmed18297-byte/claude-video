@@ -1644,17 +1644,18 @@ DEFAULT_DRAFTS.push({ key: "gerak-madinah", name: "Reminder: leaving for Madinah
 ✨Bagi yg menaiki train, boleh terus ke lobi Hotel Olayan Ajyad pada pukul {masa_train}.
 
 InsyaAllah moga segala urusan kita pagi ini dipermudahkan serta jemaah sekalian sampai ke bumi madinah dengan selamat. 🤲🏼` });
-DEFAULT_DRAFTS.push({ key: "taklimat-madinah", name: "Briefing: trip to Madinah & tawaf wada'", trigger: "before-madinah", send: "same", text: `TAKLIMAT PERJALANAN KE MADINAH & TAWAF WADA’
+DEFAULT_DRAFTS.push({ key: "taklimat-madinah", name: "Briefing: trip to Madinah & tawaf wada'", trigger: "before-madinah", send: "same", text: `TAKLIMAT PERJALANAN
+KE MADINAH & TAWAF WADA 🕋
 
-Assalamualaikum jemaah yg dikasihi sekalian, insyaAllah program petang ini adalah;
 
-Tarikh : {tarikh_pendek} ({hari_kecil})
-Tempat : Hotel Olayan (Tingkat M)
-Masa : 4:00 petang (selepas solat asar)
+Assalamualaikum jemaah yg dimuliakan oleh Allah SWT✨
 
-✨Jemaah diwajibkan datang untuk mengikuti taklimat kerana maklumat berkenaan tawaf wada' amatlah penting. 
 
-✨ Mudah-mudahan Allah mengurniakan kebaikkan di atas segala usaha yang dilakukan... Aamiin Ya Rabb 🤲🏻🤲🏻🤲🏻` });
+Tarikh : {tarikh} ({hari_besar})
+Tempat : HOTEL OLAYAN AJYAD (Tingkat M)
+Masa : 4:45 Petang (selepas asar)
+
+✨Jemaah diwajibkan datang sekurang-kurangnya menghantar seorang wakil keluarga untuk mengikuti taklimat kerana maklumat berkenaan tawaf wada’ amatlah penting.` });
 const HARI_MY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
 // Built-in drafts plus the ones kept in the database (settings/drafts); a database draft with the same key replaces the built-in one.
 function drafts() { const db = S.drafts || []; const keys = new Set(db.map(x => x.key)); return [...DEFAULT_DRAFTS.filter(x => !keys.has(x.key)), ...db]; }
@@ -1724,7 +1725,7 @@ function messagesFor(date, mode = "tomorrow") {
       if (dr.trigger === "before-madinah") {
         const nx = tplOf(g)[n + 1];
         if (d.where === "MK" && nx && nx.where === "MD" && nx.items.some(it => /Madinah/i.test(it.a) && (it.k === "out" || it.k === "move" || it.k === "train")))
-          out.push({ g, n, it: { t: "16:00", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, { t: "16:00" }, d.where) });
+          out.push({ g, n, it: { t: "16:45", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, { t: "16:45" }, d.where) });
       }
     });
     d.items.forEach(it => {
