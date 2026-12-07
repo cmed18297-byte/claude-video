@@ -1626,6 +1626,19 @@ Tempat : dewan makan tingkat M
 Masa : 4.15pm selepas asar
 
 Bagi jemaah yang tidak tahu dimana hotel olayan, boleh tggu di lobby hotel masing2.` });
+/* Morning of the move from Makkah to Madinah. {masa_bas} = 30 min before the bus leaves, {masa_train} = 15 min before the
+   bus to the train station. A line whose time is blank (no bus or no train passengers that day) is left out. */
+DEFAULT_DRAFTS.push({ key: "gerak-madinah", name: "Reminder: leaving for Madinah (bus & train)", trigger: "depart-madinah", send: "same", text: `Assalamualaikum para tetamu Allah yg dikasihi, sekadar ingatan mesra tentative berangkat ke Madinah.
+
+✨Pastikan semua beg besar atau kotak (sekiranya ada) sudah diletakkan didepan bilik pada waktu yang ditetapkan, hanya handcarry shj bersama jemaah. InsyaAllah beg akan di ambil oleh pihak hotel untuk dibawa ke bas.
+
+✨Sesudah check out jemaah boleh serahkan kunci bilik di reception hotel masing², pastikan makan di hotel terlebih dahulu
+
+✨Bas akan berada di hadapan Hotel Olayan, jadi jemaah hotel lain boleh terus ke Hotel Olayan seawal {masa_bas}.
+
+✨Bagi yg menaiki train, boleh terus ke lobi Hotel Olayan Ajyad pada pukul {masa_train}.
+
+InsyaAllah moga segala urusan kita pagi ini dipermudahkan serta jemaah sekalian sampai ke bumi madinah dengan selamat. 🤲🏼` });
 DEFAULT_DRAFTS.push({ key: "taklimat-madinah", name: "Briefing: trip to Madinah & tawaf wada'", trigger: "before-madinah", send: "same", text: `TAKLIMAT PERJALANAN KE MADINAH & TAWAF WADA’
 
 Assalamualaikum jemaah yg dikasihi sekalian, insyaAllah program petang ini adalah;
@@ -1643,6 +1656,8 @@ function drafts() { const db = S.drafts || []; const keys = new Set(db.map(x => 
 // Does any of the group's Makkah rooms (or its listed Makkah hotel) match this pattern?
 function inHotel(g, pat) { const re = new RegExp(pat, "i"); const rs = cityRooms(g, "Makkah"); return rs.length ? rs.some(r => re.test(r.hotel || "")) : re.test(g.hotelMakkah || ""); }
 function minusMin(t, m) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; let x = +t.slice(0, 2) * 60 + +t.slice(3) - m; if (x < 0) x += 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+// "08:30" -> "8.30 pagi", "14:30" -> "2.30 petang"
+function masaMy(t) { if (!/^\d{2}:\d{2}$/.test(t || "")) return ""; const h = +t.slice(0, 2); return ((h % 12) || 12) + "." + t.slice(3) + " " + bahagian(t).toLowerCase(); }
 function bahagian(t) { if (!t) return ""; const hh = +t.slice(0, 2); return hh < 12 ? "Pagi" : hh < 14 ? "Tengah Hari" : hh < 19 ? "Petang" : "Malam"; }
 function mainHotel(g, city) {
   const cnt = {}; S.rooms.filter(r => r.groupId === g.id && r.bandar === city).forEach(r => { cnt[r.hotel] = (cnt[r.hotel] || 0) + (r.penghuni || "").split(";").length; });
@@ -1675,6 +1690,20 @@ function messagesFor(date, mode = "tomorrow") {
         const pv = tplOf(g)[n - 1];
         if (d.where === "MK" && (!pv || !["MK", "TF"].includes(pv.where)) && (!dr.hotel || inHotel(g, dr.hotel)))
           out.push({ g, n, it: { t: "", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, {}, d.where) });
+      }
+      // depart-madinah: the day the group leaves Makkah for Madinah by bus and/or Haramain train
+      if (dr.trigger === "depart-madinah") {
+        const pv = tplOf(g)[n - 1];
+        const bus = d.items.find(it => /447 km/.test(it.a) && it.t);
+        const tr = d.items.find(it => /train station|Haramain station/i.test(it.a) && it.k !== "train" && it.t);
+        if (d.where === "MD" && pv && pv.where === "MK" && (bus || tr)) {
+          const t1 = bus ? minusMin(bus.t, 30) : "", t2 = tr ? minusMin(tr.t, 15) : "";
+          const text = fillDraft(dr, g, date, bus || tr, d.where).split("\n")
+            .filter(l => !(l.includes("{masa_bas}") && !t1) && !(l.includes("{masa_train}") && !t2))
+            .join("\n").replace("{masa_bas}", masaMy(t1)).replace("{masa_train}", masaMy(t2))
+            .replace("pagi ini", +(t1 || t2).slice(0, 2) >= 12 ? "petang ini" : "pagi ini");
+          out.push({ g, n, it: { t: t1 || t2, a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
+        }
       }
       if (dr.trigger === "before-madinah") {
         const nx = tplOf(g)[n + 1];
