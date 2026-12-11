@@ -1560,7 +1560,9 @@ function paxSummary(date) {
 }
 /* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
 function checklistCards(date) {
-  const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null)
+  // Groups not in Makkah yet (Madinah or Istanbul first, or still flying in) only show from the day they head to Makkah.
+  const notYet = (g, n) => { const T = tplOf(g); const first = T.findIndex(d => d.where === "MK"); return first > -1 && n < first && !T[n].items.length; };
+  const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null && !notYet(x.g, x.n))
     .sort((a, b) => (a.g.kod || "").localeCompare(b.g.kod || ""));
   if (!list.length) return `<div class="timeline"><div class="empty" style="padding:20px">${IC.star}<div>No group programme on ${fmtShort(date)}.</div></div></div>`;
   return `<div class="cards days">${list.map(({ g, n }) => dayBlock(g, n, { showGroup: true, today: date === todayStr() })).join("")}</div>`;
