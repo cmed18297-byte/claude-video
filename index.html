@@ -1162,7 +1162,8 @@ function leftMakkah(g, date) {
   return diffDays(date, g.tarikh) > lastMk + 1;
 }
 // Group has flown home (or was archived by hand).
-function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai"); }
+// Rooms of groups that are done for this team (archived, flown home, or already left Makkah) are hidden in Rooms.
+function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai" || leftMakkah(g, todayStr())); }
 
 /* ---------- backup: everything in one Excel file, built on the phone ---------- */
 let XLSX_P = null;
@@ -1926,8 +1927,10 @@ function roomMatch(a, r) { const b = String(a.bilik || "").trim(); return a.grou
 const CITY_OF = { Makkah: "MK", Madinah: "MD", Taif: "TF" };
 /* Dropdown label: code plus full name and start date, e.g. "MH27A · MH 27 NOV 2026 (DAN/OLA) · 27 Nov". */
 function groupLabel(g) { const parts = [g.kod, g.nama && g.nama !== g.kod ? g.nama : "", g.tarikh ? fmtShort(g.tarikh) : ""].filter(Boolean); return parts.join(" · ") + (g.arkib ? " (archived)" : ""); }
+// Groups that are done for this team (left Makkah for Madinah, flown home, or archived) are left out of the dropdowns.
+function groupDone(g) { const t = todayStr(); return !!g.arkib || groupWhere(g, t) === "selesai" || leftMakkah(g, t); }
 function groupOptions(sel) {
-  return [...S.groups].sort((a, b) => (!!a.arkib - !!b.arkib) || (a.tarikh || "").localeCompare(b.tarikh || "") || (a.kod || "").localeCompare(b.kod || ""))
+  return [...S.groups].filter(g => g.id === sel || !groupDone(g)).sort((a, b) => (!!a.arkib - !!b.arkib) || (a.tarikh || "").localeCompare(b.tarikh || "") || (a.kod || "").localeCompare(b.kod || ""))
     .map(g => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(groupShort(g))}</option>`).join("");
 }
 /* Split a list into sections by key (groups in start-date order), keeping each section's own order. */
@@ -1962,7 +1965,6 @@ function viewBilik() {
   const QF = {
     m: [["Full board", "Full board", "ok"], ["Breakfast only", "Breakfast only", "warn"]],
     f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
-    n: [["1", "No room no. yet", ""]],
   };
   const test = { m: (r, v) => mealOf(r).some(([, l]) => l === v), f: (r, v) => kindsOf.get(r.id)?.has(v), s: (r, v) => (r.status || "kosong") === v, n: r => !r.bilik };
   const passes = (r, skip) => Object.keys(QF).every(k => k === skip || !F[k] || test[k](r, F[k]));
@@ -2015,7 +2017,7 @@ function viewBilik() {
   <section style="display:flex;flex-direction:column;gap:8px">
     <div class="row spread"><span style="font-weight:700">${list.length} rooms · ${nPeople} people${anyQF ? ` <span style="font-weight:500;color:var(--muted)">(filtered)</span>` : ""}</span>${anyQF ? `<button class="btn small ghost" data-act="qfClear">Clear filters</button>` : ""}</div>
     <div class="qfbar" role="group" aria-label="Quick filters">${qchips}</div>
-    ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have gone home are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of groups that have gone home too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
+    ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have left Makkah (archived) are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of archived groups too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
   </section>
   ${S.showRoomForm ? "" : `<div class="row"><button class="btn" data-act="roomForm" ${S.readOnly ? "disabled" : ""}>+ Add rooms</button><span style="font-size:.78rem;color:var(--muted)">Type the real room number in the box once the hotel assigns it.</span></div>`}
   <form class="panel" id="roomForm" ${S.showRoomForm ? "" : "hidden"}>
