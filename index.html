@@ -1471,7 +1471,7 @@ function viewHome() {
   const dayKeys = [["sec:1", date], ["sec:2", tmr]];
   const allOpen = homeOpen("pend") && S.groups.every(g => groupDay(g, date) === null || homeOpen("cl:" + date + ":" + g.id)) && dayEvents(tmr).every(e => homeOpen("g:" + tmr + ":" + e.g.id));
   return `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div>
-      <div class="row"><button class="btn small" data-act="report">Daily report</button>${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
+      <div class="row">${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
     <section class="row spread">
       <div class="datebar">
         <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
