@@ -1543,13 +1543,12 @@ function paxSummary(date) {
   const on = S.groups.filter(g => !g.arkib && groupDay(g, date) !== null).map(g => ({ g, w: groupWhere(g, date), pax: +g.pax || 0 }));
   const sum = xs => xs.reduce((s, x) => s + x.pax, 0);
   const mk = on.filter(x => x.w === "MK"), md = on.filter(x => x.w === "MD"), other = on.filter(x => x.w !== "MK" && x.w !== "MD");
-  // Each card lists the groups counted, so it is clear these are the people there on this date, not a monthly total.
-  const list = xs => xs.length ? xs.sort((a, b) => b.pax - a.pax).map(x => `${esc(x.g.kod || "")} ${x.pax}`).join(" · ") : "No group";
+  const list = xs => xs.length + " group" + (xs.length === 1 ? "" : "s");
   const label = date === todayStr() ? "Now" : fmtShort(date);
   return `<section class="stats three" aria-label="Pilgrims on ${esc(fmtShort(date))}">
     <div class="stat mk"><div class="ico">${IC.kaaba}</div><div><b>${sum(mk)}</b><span>${label} in Makkah</span><em>${list(mk)}</em></div></div>
     <div class="stat md"><div class="ico">${IC.dome}</div><div><b>${sum(md)}</b><span>${label} in Madinah</span><em>${list(md)}</em></div></div>
-    <div class="stat air"><div class="ico">${IC.list}</div><div><b>${sum(on)}</b><span>${label} on the trip</span><em>${on.length} group${on.length === 1 ? "" : "s"}${other.length ? " · " + list(other) + " elsewhere" : ""}</em></div></div>
+    <div class="stat air"><div class="ico">${IC.list}</div><div><b>${sum(on)}</b><span>${label} on the trip</span><em>${list(on)}</em></div></div>
   </section>`;
 }
 /* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
