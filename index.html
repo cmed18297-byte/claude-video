@@ -414,6 +414,8 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 .hginfo { font-size: .76rem; color: var(--fg); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .hginfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hginfo b { color: var(--muted); font-weight: 500; margin-right: 4px; }
+.unf { display: inline-block; margin-left: 6px; font: 700 .7rem var(--f-body); color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.unf.ok { color: var(--ok); background: var(--ok-soft); }
 .ghx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .grphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 6px; border-radius: var(--r); background: var(--sunk); }
 .grphead .cnt { font-size: .74rem; color: var(--muted); white-space: nowrap; }
@@ -1538,6 +1540,11 @@ function homeSection(key, title, sub, meta, body) {
   const open = homeOpen(key);
   return `<section class="prog"><button class="dayhd sechead" data-act="homeToggle" data-k="${key}" aria-expanded="${open}"><h2>${title}<span>${sub}</span></h2><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="eyebrow">${meta}</span><span class="rchev">${CHEV}</span></span></button>${open ? body : ""}</section>`;
 }
+/* Small "not done" mark on the Today / Tomorrow headings: schedules not sent yet for that day (groups still in Makkah). */
+function unfinished(date) {
+  const n = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).filter(g => { const k = groupDay(g, date); return k !== null && tplOf(g)[k].items.length && !isSent(g.id, k); }).length;
+  return n ? ` <span class="unf" title="${n} schedule${n > 1 ? "s" : ""} not sent">⚠ ${n} not sent</span>` : ` <span class="unf ok" title="All schedules sent">✓</span>`;
+}
 /* Home summary: pilgrims in Makkah, in Madinah, and everyone on the trip that day (incl. Taif, Istanbul, travelling). */
 function paxSummary(date) {
   const on = S.groups.filter(g => !g.arkib && groupDay(g, date) !== null).map(g => ({ g, w: groupWhere(g, date), pax: +g.pax || 0 }));
@@ -1583,16 +1590,8 @@ function viewHome() {
       <button class="btn small ghost" data-act="homeAll" data-v="${allOpen ? "0" : "1"}" data-dates="${date},${tmr}">${allOpen ? "Collapse all" : "Expand all"}</button>
     </section>
     ${prayerStrip(date)}
-    <section class="pend">
-      <button class="pendhead" data-act="homeToggle" data-k="pend" aria-expanded="${openP}">
-        <span class="big"><span class="num ${pend.length ? (urgent ? "" : "warn") : "ok"}">${pend.length || "✓"}</span>
-          <span><span style="display:block;font-weight:700">${pend.length ? "Pending issues" : "No pending issues"}</span><span style="font-size:.78rem;color:var(--muted)">${pend.length ? `${urgent ? urgent + " need action now · " : ""}${openP ? "tap an item to open it" : "tap to show"}` : "Complaints and schedules are all in order"}</span></span></span>
-        ${pend.length ? `<span class="rchev">${CHEV}</span>` : ""}
-      </button>
-      ${pend.length && openP ? `<div class="plist">${shown.map(x => `<button class="pitem" data-act="${x.act}" ${x.d ? `data-d="${x.d}"` : ""} ${x.pid ? `data-pid="${x.pid}"` : ""} ${x.gid ? `data-gid="${x.gid}"` : ""}><span class="dot2 ${x.sev}"></span><span style="min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></span><span class="go">${x.go} ›</span></button>`).join("")}${pend.length > 3 ? `<button class="pitem" data-act="pendToggle" style="grid-template-columns:1fr"><span class="go" style="text-align:center">${all ? "Show fewer" : "Show all " + pend.length + " issues"}</span></button>` : ""}</div>` : ""}
-    </section>
-    ${homeSection("sec:1", name1, fmtShort(date), `${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done`, checklistCards(date))}
-    ${homeSection("sec:2", name2, fmtShort(tmr), `${groupsM} group${groupsM === 1 ? "" : "s"} · ${evM.length} activities`, progList(tmr))}`;
+    ${homeSection("sec:1", name1, fmtShort(date) + unfinished(date), `${groupsT} group${groupsT === 1 ? "" : "s"} · ${doneT}/${evT.length} done`, checklistCards(date))}
+    ${homeSection("sec:2", name2, fmtShort(tmr) + unfinished(tmr), `${groupsM} group${groupsM === 1 ? "" : "s"} · ${evM.length} activities`, progList(tmr))}`;
 }
 function viewHari() {
   const date = S.date;
@@ -2644,8 +2643,8 @@ function render() {
   if (S.lastView !== S.view) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); S.lastView = S.view; clearTimeout(render.t); render.t = setTimeout(() => main.classList.remove("enter"), 900); }
   S.pop = null;
   if (S.just) { const t = document.querySelector(`[data-act][aria-expanded="true"][data-id="${S.just}"], [data-act][aria-expanded="true"][data-k="${S.just}"]`); const box = t && (t.closest(".itday") || t.closest("article")); const body = box && box.querySelector(".itbody, .gbody, .rbody"); if (body) body.classList.add("just"); S.just = null; }
-  const pend = pendingItems(todayStr()); const hb = document.getElementById("homeBadge");
-  hb.className = pend.length && !pend.some(x => x.sev === "bad") ? "warn" : ""; hb.textContent = pend.length ? String(pend.length) : "";
+  // The Pending issues box is gone from Home, so the Home tab carries no count badge either.
+  const hb = document.getElementById("homeBadge"); hb.className = ""; hb.textContent = "";
   const open = openAduan(); const badge = document.getElementById("aduanBadge");
   badge.className = open.length && !open.some(a => a.keutamaan === "segera") ? "warn" : ""; badge.textContent = open.length ? String(open.length) : "";
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === (S.view === "checklist" ? "group" : S.view))));
