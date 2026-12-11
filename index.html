@@ -163,6 +163,10 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: .74rem; fo
 
 /* ---- stats ---- */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stats.three .stat { padding: 10px; gap: 8px; flex-direction: column; }
+.stats.three .stat .ico { width: 30px; height: 30px; border-radius: 9px; }
+.stats.three .stat b { font-size: 1.5rem; }
 .stat { background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: flex-start; min-width: 0; position: relative; overflow: hidden; }
 .stat .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--tint); color: var(--tone); flex: none; }
 .stat b { display: block; font-family: var(--f-display); font-size: 1.85rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: var(--tone); }
@@ -1534,6 +1538,18 @@ function homeSection(key, title, sub, meta, body) {
   const open = homeOpen(key);
   return `<section class="prog"><button class="dayhd sechead" data-act="homeToggle" data-k="${key}" aria-expanded="${open}"><h2>${title}<span>${sub}</span></h2><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="eyebrow">${meta}</span><span class="rchev">${CHEV}</span></span></button>${open ? body : ""}</section>`;
 }
+/* Home summary: pilgrims in Makkah, in Madinah, and everyone on the trip that day (incl. Taif, Istanbul, travelling). */
+function paxSummary(date) {
+  const on = S.groups.filter(g => !g.arkib && groupDay(g, date) !== null).map(g => ({ g, w: groupWhere(g, date), pax: +g.pax || 0 }));
+  const sum = xs => xs.reduce((s, x) => s + x.pax, 0);
+  const mk = on.filter(x => x.w === "MK"), md = on.filter(x => x.w === "MD"), other = on.filter(x => x.w !== "MK" && x.w !== "MD");
+  const gs = n => n + " group" + (n === 1 ? "" : "s");
+  return `<section class="stats three" aria-label="Pilgrims today">
+    <div class="stat mk"><div class="ico">${IC.kaaba}</div><div><b>${sum(mk)}</b><span>in Makkah</span><em>${gs(mk.length)}</em></div></div>
+    <div class="stat md"><div class="ico">${IC.dome}</div><div><b>${sum(md)}</b><span>in Madinah</span><em>${gs(md.length)}</em></div></div>
+    <div class="stat air"><div class="ico">${IC.list}</div><div><b>${sum(on)}</b><span>all pilgrims</span><em>${gs(on.length)}${other.length ? " · " + sum(other) + " elsewhere" : ""}</em></div></div>
+  </section>`;
+}
 /* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
 function checklistCards(date) {
   const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null)
@@ -1555,6 +1571,7 @@ function viewHome() {
   const allOpen = homeOpen("pend") && S.groups.every(g => groupDay(g, date) === null || homeOpen("cl:" + date + ":" + g.id)) && dayEvents(tmr).every(e => homeOpen("g:" + tmr + ":" + e.g.id));
   return `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div>
       <div class="row">${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
+    ${paxSummary(date)}
     <section class="row spread">
       <div class="datebar">
         <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
