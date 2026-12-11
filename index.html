@@ -2493,16 +2493,29 @@ function renderSheet(force) {
   if (sh.type === "person") { if (el.dataset.key !== key || force) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Pilgrim">${personSheet(sh.id)}</div></div>`; el.dataset.key = key; } return; }
   if (sh.type === "report") {
     const base = S.view === "home" ? (S.homeDate || todayStr()) : S.date; const tmr = addDays(base, 1);
-    const today = messagesFor(base, "same"); const { out: outT, missing } = messagesFor(tmr, "tomorrow");
-    const out = [...today.out, ...outT];
-    const cards = out.map((m, i) => { const sent = !!prog(m.g.id).sent[m.sentKey];
-      const head = i === 0 && today.out.length ? `<h3 class="msgsec">Send today · ${fmtShort(base)}</h3>` : i === today.out.length ? `<h3 class="msgsec">For tomorrow · ${fmtShort(tmr)}</h3>` : "";
-      return head + `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(m.g.kod || "")}</span><b style="font-size:.88rem">${esc(gName(m.g))}</b></div>
-        <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${esc(m.dr.name)} · ${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(m.date)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
+    // Grouped like the Home cards: for each group, the same drafts as its card's "Copy WhatsApp" buttons for the day,
+    // then the reminders to send today for tomorrow's programme.
+    const { missing } = messagesFor(tmr, "tomorrow"); const tmrAll = messagesFor(tmr, "tomorrow").out;
+    const gs = S.groups.filter(g => isActive(g) && !leftMakkah(g, base) && (groupDay(g, base) !== null || tmrAll.some(m => m.g.id === g.id)))
+      .sort((a, b) => (a.kod || "").localeCompare(b.kod || ""));
+    const sections = gs.map(g => { const n = groupDay(g, base);
+      const td = n === null ? [] : groupMsgs(g, n); const seen = new Set(td.map(m => m.dr.key + ":" + m.n));
+      const tm = tmrAll.filter(m => m.g.id === g.id && !seen.has(m.dr.key + ":" + m.n));
+      return { g, td, tm }; }).filter(s => s.td.length || s.tm.length);
+    const out = sections.flatMap(s => [...s.td, ...s.tm]);
+    const nToday = sections.reduce((a, s) => a + s.td.length, 0), nTmr = sections.reduce((a, s) => a + s.tm.length, 0);
+    let i = -1;
+    const msgCard = m => { i++; const sent = !!prog(m.g.id).sent[m.sentKey];
+      return `<div class="msgcard ${sent ? "sent" : ""}"><div class="row spread" style="align-items:flex-start"><div style="min-width:0">
+        <div style="font-size:.84rem;font-weight:700">${esc(m.dr.name)}</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:2px">${m.it.t ? esc(m.it.t) + " · " : ""}${fmtD(m.date)}</div></div>${sent ? '<span class="chip ok">Sent</span>' : '<span class="chip warn">Not sent</span>'}</div>
         <textarea class="copybox" id="msg-${i}" style="min-height:180px" aria-label="Message for ${esc(m.g.kod || "")}">${esc(m.text)}</textarea>
         <div class="row"><button class="btn small primary" data-act="copyMsg" data-i="${i}">Copy</button><a class="btn small" href="https://wa.me/?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener">WhatsApp</a>
-          <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-k="${m.sentKey}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; }).join("");
-    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages</h2><div style="font-size:.78rem;color:var(--muted)">${today.out.length ? today.out.length + " to send today · " : ""}${outT.length} for ${fmtD(tmr)}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+          <button class="btn small ${sent ? "ghost" : ""}" data-act="sentOnly" data-g="${m.g.id}" data-k="${m.sentKey}">${sent ? "Undo sent" : "Mark as sent"}</button></div></div>`; };
+    const cards = sections.map(s => `<div class="grphead">${groupHead(s.g, base)}<span class="cnt">${s.td.length + s.tm.length} draft${s.td.length + s.tm.length > 1 ? "s" : ""}</span></div>
+      ${s.td.length ? `<h3 class="msgsec">Today · ${fmtShort(base)}</h3>${s.td.map(msgCard).join("")}` : ""}
+      ${s.tm.length ? `<h3 class="msgsec">For tomorrow · ${fmtShort(tmr)}</h3>${s.tm.map(msgCard).join("")}` : ""}`).join("");
+    el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Daily report"><div class="sheet-head"><div><h2>Messages by group</h2><div style="font-size:.78rem;color:var(--muted)">${sections.length} group${sections.length === 1 ? "" : "s"} · ${nToday} for today · ${nTmr} for ${fmtShort(tmr)}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
       ${cards || `<div class="notice">No messages to send for today or ${fmtShort(tmr)}.</div>`}
       ${missing.length ? `<div class="notice" style="font-size:.8rem"><b>No draft yet for:</b> ${missing.map(x => esc((x.g.kod || "") + " · " + (x.it.t ? x.it.t + " " : "") + x.it.a)).join("; ")}</div>` : ""}
 </div></div>`;
