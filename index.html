@@ -889,6 +889,20 @@ const TPL_SV30F = [
     { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
     { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
 ];
+/* MH 14 DEC 2026: Makkah first 12D/10N. 20 Dec: bus 09:00, train passengers on the 14:00 Haramain train;
+   Raudhah on day 9, Madinah ziarah on day 10. */
+const TPL_M14 = TPL_MK.map(d =>
+  d.day === 6 ? { ...d, items: [
+    { t: "09:00", a: "Check out of Makkah, leave for Madinah (447 km)", d: "Bus passengers. Luggage down to the lobby by 08:30.", tr: "Bus", k: "out" },
+    { t: "12:00", a: "Train passengers: check out of Makkah hotel, bus to Makkah train station", tr: "Bus", k: "out" },
+    { t: "13:00", a: "Train passengers at Makkah Haramain station", tr: "—" },
+    { t: "14:00", a: "Haramain train to Madinah (train passengers)", tr: "Train", k: "train" },
+    { t: "15:00", a: "Arrive Madinah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
+    { t: "16:25", a: "Arrive Madinah, straight to hotel (train passengers)", tr: "Bus", k: "in" } ] } :
+  d.day === 8 ? { ...d, items: [
+    { t: "14:30", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
+    { t: "21:30", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] } :
+  d.day === 9 ? { ...d, items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] } : d);
 /* MH 10 DEC 2026 (A): Madinah first 12D/10N, MH 152 in / MH 157 out of Jeddah. 14 Dec to Makkah: bus 09:00, the pilgrims
    tagged Train take the 12:50 Haramain train. Last day: Jeddah city tour, then the night flight. */
 const M10A_MD = [
@@ -1097,6 +1111,7 @@ const TEMPLATES = {
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
   "MH27-I": { name: "MH 27 Nov · GMC arrival · 14D/12N", desc: "Private GMC from the airport · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27I },
+  "MH14": { name: "MH 14 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 19 Dec · bus or train to Madinah on 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M14 },
   "MH10-A": { name: "MH 10 Dec A · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah on 14 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M10A },
   "MH10-AZ": { name: "MH 10 Dec A · En. Azri family", desc: "Madinah 4 + Makkah 5 + Jeddah 1 night · train, GMC, Taif", anchor: "KLIA departure date (Day 1)", days: TPL_M10AZ },
   "MH10-B": { name: "MH 10 Dec B · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 15 Dec · bus or train to Madinah on 16 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M10B },
@@ -1199,9 +1214,9 @@ function groupWhere(g, date) { const n = groupDay(g, date); if (n === null) retu
 function hotelFor(g, where) { return where === "MK" ? g.hotelMakkah : where === "MD" ? g.hotelMadinah : where === "TF" ? g.hotelTaif : ""; }
 function cityRooms(g, city) { return S.rooms.filter(r => r.groupId === g.id && r.bandar === city); }
 /* Short hotel codes, as in the booking codes (DAN/OLA, DT/SRO...). */
-const HOTEL_SHORT = [[/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
+const HOTEL_SHORT = [[/ghufran/i, "GHUFRAN"], [/grand plaza/i, "GP"], [/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
 // Hotel tab label in Rooms: "Safwah", "Olayan", "Snood", "Mira", "Dar Al Naeem", "Dallah", "Kayyan".
-function hotelTab(name) { const n = name || ""; const m = [[/safwah/i, "Safwah"], [/olayan/i, "Olayan"], [/snood/i, "Snood"], [/mira/i, "Mira"], [/dar al naeem/i, "Dar Al Naeem"], [/dallah/i, "Dallah"], [/kayyan/i, "Kayyan"], [/armada/i, "Armada"]].find(([re]) => re.test(n)); return m ? m[1] : n; }
+function hotelTab(name) { const n = name || ""; const m = [[/ghufran/i, "Ghufran"], [/grand plaza/i, "Grand Plaza"], [/safwah/i, "Safwah"], [/olayan/i, "Olayan"], [/snood/i, "Snood"], [/mira/i, "Mira"], [/dar al naeem/i, "Dar Al Naeem"], [/dallah/i, "Dallah"], [/kayyan/i, "Kayyan"], [/armada/i, "Armada"]].find(([re]) => re.test(n)); return m ? m[1] : n; }
 function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name || "")); return m ? m[1] : (name || "").trim(); }
 /* "OLA 16 · SRO 9 · SNOOD 4 · MIRA 30": pilgrims per hotel in the group's current city (staff rooms not counted). Falls back to the hotel names. */
 /* "Petugas <name>" and "Hotel OLA 12 · SRO 7" lines, used on Home and the checklist header.
