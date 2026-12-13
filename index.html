@@ -1822,9 +1822,8 @@ DEFAULT_DRAFTS.push({ key: "postmortem", name: "Umrah post-mortem", trigger: "po
 
 Petang ni akan diadakan POST MORTEM UMRAH
 
-Tarikh :  {tarikh_bulan} ({hari_besar})
 Tempat : Hotel Olayan Ajyad (TINGKAT M)
-Masa : 4:45 (Selepas asar)
+Masa : 4:00 (Selepas asar)
 
 
 ✨Bagi jemaah yang berada di hotel (Safwah), sekiranya dapat hadir boleh datang terus ke Tingkat M ya..
@@ -1903,8 +1902,8 @@ function messagesFor(date, mode = "tomorrow") {
         const lateArrival = x => { const inn = x.items.find(it => it.k === "in" && it.t); return !!inn && inn.t >= "12:00"; };
         const today = firstUmrah(d) && !lateArrival(d), nextDay = n > 0 && firstUmrah(T[n - 1]) && lateArrival(T[n - 1]);
         if (d.where === "MK" && (today || nextDay)) {
-          const text = fillDraft(dr, g, date, { t: "16:45" }, d.where).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
-          out.push({ g, n, it: { t: "16:45", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
+          const text = fillDraft(dr, g, date, { t: "16:00" }, d.where).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
+          out.push({ g, n, it: { t: "16:00", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
         }
       }
       // depart-madinah: the day the group leaves Makkah for Madinah by bus and/or Haramain train
