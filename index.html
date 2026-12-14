@@ -416,6 +416,10 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 .hginfo b { color: var(--muted); font-weight: 500; margin-right: 4px; }
 .unf { display: inline-block; margin-left: 6px; font: 700 .7rem var(--f-body); color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
 .unf.ok { color: var(--ok); background: var(--ok-soft); }
+/* Boss view: hide everything that changes data; ticks stay visible (disabled) to show progress. */
+body.boss .sentrow, body.boss form.panel, body.boss .btn.danger, body.boss [data-act="editDay"], body.boss [data-act="resetJadual"],
+body.boss [data-act="copyTent"], body.boss [data-act="sentAll"], body.boss [data-act="sentOnly"] { display: none !important; }
+body.boss .hello h2::after { content: " · Boss view"; font-size: .7em; color: var(--muted); font-weight: 600; }
 .ghx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .grphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 6px; border-radius: var(--r); background: var(--sunk); }
 .grphead .cnt { font-size: .74rem; color: var(--muted); white-space: nowrap; }
@@ -1762,7 +1766,7 @@ function viewHome() {
   const dayKeys = [["sec:1", date], ["sec:2", tmr]];
   const allOpen = homeOpen("pend") && S.groups.every(g => groupDay(g, date) === null || homeOpen("cl:" + date + ":" + g.id)) && S.groups.every(g => groupDay(g, tmr) === null || homeOpen("cl:" + tmr + ":" + g.id));
   return `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div>
-      <div class="row">${window.umrahSignOut ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
+      <div class="row"><button class="btn small ${S.boss ? "primary" : "ghost"}" data-act="bossView" title="Preview the app the way a boss sees it: view only">${S.boss ? "Exit boss view" : "Boss view"}</button>${window.umrahSignOut && !S.boss ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}</div></section>
     ${paxSummary(date)}
     <section class="row spread">
       <div class="datebar">
@@ -2838,6 +2842,13 @@ function render() {
 
 /* ---------- events ---------- */
 const VIEWS = ["home", "group", "bilik", "jadual"]; // Checklist is part of Home; Complaints tab removed (user, 12 Dec)
+function setBoss(on, quiet) {
+  if (on && !S.boss) S.roPerm = !!S.readOnly; // remember a view-only state that came from the account itself
+  S.boss = !!on; S.readOnly = S.boss || !!S.roPerm;
+  document.body.classList.toggle("boss", S.boss);
+  try { localStorage.setItem("umrah-ops-boss", S.boss ? "1" : "0"); } catch (e) {}
+  if (!quiet) render();
+}
 function setView(v) { S.view = v; try { localStorage.setItem("umrah-ops-view", v); } catch (e) {} if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) setView(b.dataset.view); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
@@ -2845,6 +2856,8 @@ window.addEventListener("hashchange", () => { const h = location.hash.slice(1); 
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
+  // Boss view: the whole app flips to view only (nothing can be ticked, sent, edited or deleted). Remembered on this phone.
+  if (act === "bossView") { setBoss(!S.boss); toast(S.boss ? "Boss view: view only" : "Back to staff mode"); return; }
   if (act === "signOut") { if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Tap again to sign out"; return; } window.umrahSignOut(); return; }
   if (act === "addPhoto") { S.photoFor = b.dataset.pid; const inp = document.getElementById("photoInput"); inp.value = ""; inp.click(); return; }
   if (act === "openPhoto") { S.lightbox = { pid: b.dataset.pid, i: +b.dataset.i }; renderLightbox(); return; }
@@ -3105,6 +3118,7 @@ document.addEventListener("submit", async e => {
 (function init() {
   S.date = todayStr();
   try { const hm = localStorage.getItem("umrah-ops-harimode"); if (hm) S.hariMode = hm; } catch (e) {}
+  try { if (localStorage.getItem("umrah-ops-boss") === "1") setBoss(true, true); } catch (e) {}
   try { S.homeUi = JSON.parse(localStorage.getItem("umrah-home-ui") || "{}") || {}; } catch (e) { S.homeUi = {}; }
   const h = location.hash.slice(1); let v = null; try { v = localStorage.getItem("umrah-ops-view"); } catch (e) {}
   S.view = h && VIEWS.includes(h) && h !== "home" ? h : "home"; if (location.hash !== "#" + S.view) history.replaceState(null, "", "#" + S.view);
