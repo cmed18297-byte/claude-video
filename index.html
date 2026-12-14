@@ -1295,7 +1295,17 @@ function groupInfo(g, where) {
   if (ketua) lines.push(`<span><b>Petugas</b>${esc(ketua)}</span>`);
   const hotel = hotelPax(g, where);
   if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
+  // Total pilgrims (from the rooming list for the city, staff not counted; else the group's pax) and how many take the train.
+  const total = paxTotal(g, where);
+  const train = g.transfer === "train" ? total : Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).length;
+  if (total) lines.push(`<span><b>Jemaah</b>${total}${train ? ` · Train ${train} · Bus ${Math.max(total - train, 0)}` : ""}</span>`);
   return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : "";
+}
+function paxTotal(g, where) {
+  const city = where === "MK" ? "Makkah" : where === "MD" ? "Madinah" : "";
+  const rs = city ? cityRooms(g, city).filter(r => !/staff/i.test(r.jenis || "")) : [];
+  const n = rs.reduce((s, r) => s + (r.penghuni || "").split(/;\s*/).filter(x => x.trim() && !/^STAFF\b|PETUGAS/i.test(x)).length, 0);
+  return n || +g.pax || 0;
 }
 /* Short group header used on every tab: code + name / Petugas / Hotel (pilgrims per hotel) / "Day 7 · Makkah".
    Before the trip or after it, the hotel line shows the first / last city the team handles. */
