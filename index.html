@@ -1298,7 +1298,8 @@ function groupInfo(g, where) {
   // Total pilgrims (from the rooming list for the city, staff not counted; else the group's pax) and how many take the train.
   const total = paxTotal(g, where);
   const train = g.transfer === "train" ? total : Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).length;
-  if (total) lines.push(`<span><b>Jemaah</b>${total}${train ? ` · Train ${train} · Bus ${Math.max(total - train, 0)}` : ""}</span>`);
+  // Train = pilgrims on the train list; everyone else goes by bus.
+  if (total) lines.push(`<span><b>Jemaah</b>${total} · Train ${Math.min(train, total)} · Bus ${Math.max(total - train, 0)}</span>`);
   return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : "";
 }
 function paxTotal(g, where) {
