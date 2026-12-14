@@ -423,6 +423,19 @@ body.boss [data-act="copyTent"], body.boss [data-act="sentAll"], body.boss [data
 body.boss nav.tabs, body.boss .searchfab, body.boss .pray, body.boss [data-act="homeAll"], body.boss .dayblock .cl, body.boss .dayblock .rchev,
 body.boss .dayblock .ring { display: none !important; }
 body.boss button.dayhead { pointer-events: none; }
+.bb { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.bb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bb-box { border-radius: 10px; padding: 9px 10px; background: var(--sunk); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bb-box span { font-size: .68rem; color: var(--muted); } .bb-box b { font-size: .9rem; line-height: 1.25; } .bb-box em { font-style: normal; font-size: .7rem; color: var(--muted); }
+.bb-box.now { background: var(--warn-soft); } .bb-box.now span, .bb-box.now em { color: var(--warn); }
+.bb-bar { height: 5px; border-radius: 3px; background: var(--sunk); overflow: hidden; } .bb-bar i { display: block; height: 100%; background: var(--ok); }
+.bb-pct { font-size: .68rem; color: var(--muted); margin-top: -4px; }
+.bb-line { display: flex; position: relative; padding-top: 2px; }
+.bb-line::before { content: ""; position: absolute; left: 10%; right: 10%; top: 11px; height: 2px; background: var(--line); }
+.bb-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; min-width: 0; text-align: center; }
+.bb-step i { width: 18px; height: 18px; border-radius: 50%; background: var(--sunk); border: 2px solid var(--line); font: 700 .6rem/14px var(--f-body); color: #fff; font-style: normal; }
+.bb-step.done i { background: var(--ok); border-color: var(--ok); } .bb-step.now i { background: var(--warn); border-color: var(--warn); width: 20px; height: 20px; }
+.bb-step span { font-size: .68rem; font-variant-numeric: tabular-nums; } .bb-step small { font-size: .62rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 body.boss .hello h2::after { content: " · Boss view"; font-size: .7em; color: var(--muted); font-weight: 600; }
 .ghx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .grphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 6px; border-radius: var(--r); background: var(--sunk); }
@@ -1673,6 +1686,7 @@ function dayBlock(g, n, opts = {}) {
       : `<div class="row" style="gap:6px"><h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div>
       <div class="sub">${fmtD(date)}${hotel ? " · " + esc(hotel) : ""}</div></div>`}
       ${opts.showGroup ? `<span class="row" style="gap:8px;flex-wrap:nowrap">${ring(doneN, d.items.length)}<span class="rchev">${CHEV}</span></span></button>` : `${ring(doneN, d.items.length)}</div>`}
+    ${S.boss && opts.showGroup ? bossBlock(g, n, date) : ""}
     ${open ? `<div class="sentrow">
       <button class="sentbtn ${S.pop === "sent:" + key ? "pop" : ""}" aria-pressed="${sent}" data-act="sentAll" data-g="${g.id}" data-n="${n}" ${S.readOnly ? "disabled" : ""}>${sent ? IC.check + "Sent & ticked · " + esc(fmtTs(sentAt)) : IC.send + "Schedule not sent yet"}</button>
       ${msgs.map((m, j) => `<button class="btn small ghost" data-act="copyTent" data-g="${g.id}" data-n="${n}" data-j="${j}">${IC.copy || ""}Copy WhatsApp · ${esc(m.dr.name)}</button>`).join("")}
@@ -1747,6 +1761,26 @@ function paxSummary(date) {
     <div class="stat md"><div class="ico">${IC.dome}</div><div><b>${sum(md)}</b><span>${label} in Madinah</span><em>${list(md)}</em></div></div>
     <div class="stat air"><div class="ico">${IC.list}</div><div><b>${sum(on)}</b><span>${label} on the trip</span><em>${list(on)}</em></div></div>
   </section>`;
+}
+/* Boss view block for a group's day: "Now / Next" boxes with trip progress, then a timeline of the day's activities. */
+function bossShort(a) { return String(a || "").replace(/^Extra umrah \(miqat ([^)]+)\)/i, "Umrah $1").replace(/\s*\(.*?\)\s*/g, " ").replace(/^(Train|Bus) passengers:\s*/i, "").trim(); }
+function bossBlock(g, n, date) {
+  const T = tplOf(g); const d = T[n]; const items = d.items;
+  const isToday = date === todayStr();
+  const cur = items.findIndex((_, i) => !isDone(g.id, n, i));
+  const nowIt = cur >= 0 ? items[cur] : null;
+  let nextIt = cur >= 0 ? items[cur + 1] : null, nextWhen = nextIt ? (nextIt.t || "") : "";
+  if (!nextIt) { for (let k = n + 1; k < T.length; k++) { if (T[k].items.length) { nextIt = T[k].items[0]; nextWhen = (k === n + 1 ? "esok " : fmtShort(addDays(g.tarikh, k)) + " ") + (nextIt.t || ""); break; } } }
+  const pct = Math.round(((n + 1) / T.length) * 100);
+  const box = (cls, lbl, it, when) => `<div class="bb-box ${cls}"><span>${lbl}</span><b>${it ? esc(bossShort(it.a)) : "Selesai hari ini"}</b><em>${esc(when || "")}</em></div>`;
+  const show = items.slice(0, 6);
+  const dots = show.map((it, i) => { const st = isDone(g.id, n, i) ? "done" : i === cur ? "now" : "todo";
+    return `<div class="bb-step ${st}"><i>${st === "done" ? "✓" : ""}</i><span>${esc(it.t || "—")}</span><small>${esc(bossShort(it.a).split(" ").slice(0, 2).join(" "))}</small></div>`; }).join("");
+  return `<div class="bb">
+    <div class="bb-row">${box("now", isToday ? "Sekarang" : "Mula", nowIt, nowIt ? nowIt.t : "")}${box("next", "Seterusnya", nextIt, nextWhen)}</div>
+    <div class="bb-bar"><i style="width:${pct}%"></i></div><div class="bb-pct">Trip ${pct}% · ${esc(dayLabel(d))} dari ${T.length}</div>
+    ${show.length ? `<div class="bb-line">${dots}</div>` : ""}
+  </div>`;
 }
 /* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
 function checklistCards(date) {
