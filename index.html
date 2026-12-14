@@ -889,6 +889,38 @@ const TPL_SV30F = [
     { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
     { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
 ];
+/* FIT SV 09 DEC 2026 (Tn. Hj. Abdul Rahman bin Idris, 14 pax + staff): Madinah 4 + Makkah 6 + Taif 1 night, bus khas,
+   home SV 834 from Jeddah 20 Dec 02:15. */
+const TPL_SV09F = [
+  { day: 0, where: "MD", items: [
+    { t: "14:35", a: "Assemble at KLIA Level 5", tr: "—" },
+    { t: "17:35", a: "Depart for Madinah", tr: "SV 835", k: "air" },
+    { t: "21:40", a: "Arrive Madinah: immigration, baggage, customs", tr: "—", k: "air" },
+    { t: "23:00", a: "Leave for the Madinah hotel", tr: "Bus khas", k: "move" },
+    { t: "23:45", a: "Arrive Madinah hotel, check in", tr: "—", k: "in" } ] },
+  { day: 1, where: "MD", items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] },
+  { day: 2, where: "MD", items: [
+    { t: "14:20", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
+    { t: "21:20", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] },
+  { day: 3, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus khas" } ] },
+  { day: 4, where: "MK", items: [
+    { t: "09:00", a: "Check out of Madinah, leave for Makkah (447 km)", d: "Be in ihram. Make umrah niyyah at Bir Ali.", tr: "Bus khas", k: "out" },
+    { t: "15:00", a: "Arrive Makkah, straight to hotel", tr: "Bus khas", k: "in" },
+    { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] },
+  { day: 5, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 6, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus khas" } ] },
+  { day: 7, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah) + Wadi Fajr", tr: "Bus khas" } ] },
+  { day: 8, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", tr: "Bus khas" } ] },
+  { day: 9, where: "MK", items: [ { t: "", a: "Free time (Friday)", tr: "—" } ] },
+  { day: 10, where: "TF", items: [
+    { t: "07:00", a: "Check out of Makkah hotel, leave for Taif", d: "Taif ziarah: Shubra Palace, Masjid Abbas, Al Shareef Museum, rose gardens, Masjid Al Koa, Masjid Al Madhon, fruit market. Then Warwick Taif Hotel.", tr: "Bus khas", k: "out" },
+    { t: "19:00", a: "Check out of the Taif hotel", tr: "—", k: "out" },
+    { t: "20:00", a: "Leave for King Abdulaziz Airport, Jeddah", tr: "Bus khas", k: "move" },
+    { t: "22:15", a: "At Jeddah airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
+  { day: 11, where: "KL", items: [
+    { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
+    { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] },
+];
 /* FIT SV 14 DEC 2026 (Pn. Hjh. Noridah binti Alias): Madinah 4 + Makkah 8 nights, GMC throughout, train to Makkah 18 Dec, home SV 840 from Jeddah. */
 const TPL_SV14F = [
   { day: 0, where: "MD", items: [
@@ -1144,6 +1176,7 @@ const TEMPLATES = {
   "MH27-B": { name: "MH 27 Nov · Madinah first · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27 },
   "MH27-T": { name: "MH 27 Nov · train to Makkah · 14D/12N", desc: "Madinah 5 + Makkah 7 nights · Haramain train 12:30", anchor: "KLIA departure date (Day 1)", days: TPL_M27T },
   "MH27-I": { name: "MH 27 Nov · GMC arrival · 14D/12N", desc: "Private GMC from the airport · bus to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_M27I },
+  "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
   "MH14": { name: "MH 14 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 19 Dec · bus or train to Madinah on 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M14 },
   "MH10-A": { name: "MH 10 Dec A · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah on 14 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M10A },
