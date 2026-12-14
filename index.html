@@ -419,6 +419,10 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 /* Boss view: hide everything that changes data; ticks stay visible (disabled) to show progress. */
 body.boss .sentrow, body.boss form.panel, body.boss .btn.danger, body.boss [data-act="editDay"], body.boss [data-act="resetJadual"],
 body.boss [data-act="copyTent"], body.boss [data-act="sentAll"], body.boss [data-act="sentOnly"] { display: none !important; }
+/* Boss view is a light preview: Home only, the summary and one short header per group; no activity lists, prayer times, tabs or search. */
+body.boss nav.tabs, body.boss .searchfab, body.boss .pray, body.boss [data-act="homeAll"], body.boss .dayblock .cl, body.boss .dayblock .rchev,
+body.boss .dayblock .ring { display: none !important; }
+body.boss button.dayhead { pointer-events: none; }
 body.boss .hello h2::after { content: " · Boss view"; font-size: .7em; color: var(--muted); font-weight: 600; }
 .ghx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .grphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 6px; border-radius: var(--r); background: var(--sunk); }
@@ -2824,7 +2828,7 @@ function render() {
   if (S.mode === "local") banner = `<div class="notice warn">Not connected to the shared database yet, so data is saved on this device only. Fill in config.js (see README) to share it.</div>`;
   if (S.mode === "error") banner = `<div class="notice warn">Lost connection to the shared data. Reload the page to reconnect.</div>`;
   if (S.mode === "slow") banner = `<div class="notice warn">Shared data hasn't arrived yet. What you see may be out of date.</div>`;
-  if (S.readOnly && S.mode !== "local") banner += `<div class="notice">You're in view-only mode. Ask the owner for Editor access to tick activities and update rooms.</div>`;
+  if (S.readOnly && !S.boss && S.mode !== "local") banner += `<div class="notice">You're in view-only mode. Ask the owner for Editor access to tick activities and update rooms.</div>`;
   const v = { home: viewHome, hari: viewHari, group: viewGroup, bilik: viewBilik, aduan: viewAduan, kenalan: viewKenalan, jadual: viewJadual, train: viewTrain, checklist: viewChecklist }[S.view] || viewHari;
   main.innerHTML = banner + v();
   if (S.lastView !== S.view) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); S.lastView = S.view; clearTimeout(render.t); render.t = setTimeout(() => main.classList.remove("enter"), 900); }
@@ -2845,6 +2849,7 @@ const VIEWS = ["home", "group", "bilik", "jadual"]; // Checklist is part of Home
 function setBoss(on, quiet) {
   if (on && !S.boss) S.roPerm = !!S.readOnly; // remember a view-only state that came from the account itself
   S.boss = !!on; S.readOnly = S.boss || !!S.roPerm;
+  if (S.boss) { S.view = "home"; try { if (location.hash !== "#home") history.replaceState(null, "", "#home"); } catch (e) {} }
   document.body.classList.toggle("boss", S.boss);
   try { localStorage.setItem("umrah-ops-boss", S.boss ? "1" : "0"); } catch (e) {}
   if (!quiet) render();
