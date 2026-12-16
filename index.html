@@ -92,6 +92,11 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .band .wrap { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-block: 22px 20px; }
 .title { min-width: 0; }
 .title .kicker { font: 600 .7rem/1 var(--f-body); letter-spacing: .16em; text-transform: uppercase; color: var(--brass); opacity: .95; display: flex; align-items: center; gap: 8px; }
+body.city-md { --band-1: #16224f; --band-2: #26398a; --band-3: #4a64c4; }
+.cityflip { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: var(--band-ink); font: 600 .78rem/1 var(--f-body); cursor: pointer; }
+.cityflip span { padding: 7px 12px; border-radius: 999px; opacity: .7; transition: background .2s, color .2s, opacity .2s; }
+.cityflip span.on { background: var(--band-ink); color: var(--band-1); opacity: 1; }
+.cityflip svg { width: 14px; height: 14px; margin: 0 2px; opacity: .7; }
 .title .kicker::before { content: ""; width: 18px; height: 1px; background: currentColor; }
 h1 { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.55rem, 4.5vw, 2.2rem); line-height: 1.05; margin: 8px 0 6px; letter-spacing: -0.02em; text-wrap: balance; }
 .title p { margin: 0; font-size: .85rem; opacity: .78; }
@@ -619,6 +624,7 @@ body.boss .hello h2::after { content: " · Boss view"; font-size: .7em; color: v
       <div class="kicker">Makkah · Madinah · Taif</div>
       <h1>Umrah Ops Room</h1>
       <p>Every group, room and complaint on one screen</p>
+      <button class="cityflip" id="cityFlip" data-act="cityFlip" aria-label="Switch between Makkah and Madinah"><span data-c="MK">Makkah</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span data-c="MD">Madinah</span></button>
     </div>
     <div class="clock" aria-label="Makkah time">
       <div class="t" id="mkTime">--:--</div>
@@ -984,6 +990,30 @@ const TPL_M17 = [
     { t: "12:00", a: "Check out of Makkah hotel, Jeddah city tour", tr: "Bus", k: "out" },
     { t: "19:10", a: "At King Abdulaziz Airport, Jeddah: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
   { ...M16_HOME, day: 11 } ];
+/* SV 18 DEC 2026: 12D/10N, Madinah 4 + Makkah 6 nights (Madinah first). SV 835 in, SV 840 home from Jeddah.
+   22 Dec: bus 09:00 or Haramain train 12:50 to Makkah (same times as MH 16/17). */
+const TPL_SV18 = [
+  { day: 0, where: "MD", items: [
+    { t: "13:35", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out.", tr: "—" },
+    { t: "17:35", a: "Depart for Madinah", tr: "SV 835", k: "air" },
+    { t: "21:35", a: "Arrive Madinah: immigration, baggage, customs", tr: "—", k: "air" },
+    { t: "23:00", a: "Leave for the Madinah hotel", tr: "Bus", k: "move" },
+    { t: "23:45", a: "Arrive Madinah hotel, check in", tr: "—", k: "in" } ] },
+  { day: 1, where: "MD", items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] },
+  { day: 2, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
+  { day: 3, where: "MD", items: RAUDHAH_1420 },
+  M16_TO_MK,
+  { day: 5, where: "MK", items: [ { t: "", a: "Free time / umrah debrief", tr: "—" } ] },
+  { day: 6, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus" } ] },
+  { day: 7, where: "MK", items: [ { t: "", a: "Free time (Friday)", tr: "—" } ] },
+  { day: 8, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah)", tr: "Bus" } ] },
+  { day: 9, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem) / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] },
+  { day: 10, where: "AIR", items: [
+    { t: "04:00", a: "Check out of Makkah hotel", tr: "—", k: "out" },
+    { t: "06:00", a: "Leave for King Abdulaziz Airport, Jeddah", tr: "Bus", k: "move" },
+    { t: "", a: "At the airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" },
+    { t: "10:55", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 840", k: "air" } ] },
+  { day: 11, where: "KL", items: [ { t: "00:35", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] } ];
 /* SV 16 DEC 2026, Umrah + ziarah Cairo & Alexandria: 14D/12N, Cairo 3 + Madinah 4 + Makkah 5 nights.
    Day 0 = KLIA assembly the night before (15 Dec). */
 const TPL_SV16 = [
@@ -1308,6 +1338,7 @@ const TEMPLATES = {
   "MH16-A": { name: "MH 16 Dec A · Madinah first · 11D/9N", desc: "Madinah 4 + Makkah 5 nights · bus or train to Makkah 20 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M16A },
   "MH16-B": { name: "MH 16 Dec B · Madinah first · 11D/9N", desc: "Madinah 4 + Makkah 5 nights · bus or train to Makkah 20 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M16B },
   "MH17": { name: "MH 17 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 21 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M17 },
+  "SV18": { name: "SV 18 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 22 Dec · home from Jeddah 28 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV18 },
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
@@ -1471,12 +1502,17 @@ function isActive(g) { return !g.arkib; }
    bus/train to Madinah or the trip to the airport), it drops off Checklist, Groups (moves to Archive) and Itinerary. */
 function leftMakkah(g, date) {
   if (!g.tarikh) return false;
-  const T = tplOf(g); let lastMk = -1; T.forEach((d, i) => { if (d.where === "MK") lastMk = i; });
-  if (lastMk < 0) return false;
+  const W = S.city || "MK"; const T = tplOf(g); let lastMk = -1; T.forEach((d, i) => { if (d.where === W) lastMk = i; });
+  if (lastMk < 0) return W !== "MK"; // in Madinah mode, a group that never goes to Madinah is not ours
   return diffDays(date, g.tarikh) > lastMk + 1;
 }
 // Group has flown home (or was archived by hand).
 // Rooms of groups that are done for this team (archived, flown home, or already left Makkah) are hidden in Rooms.
+/* Which city the team is looking at: Makkah (default) or Madinah. Same screens, filtered to that city. */
+function cityName() { return S.city === "MD" ? "Madinah" : "Makkah"; }
+function setCity(c) { S.city = c === "MD" ? "MD" : "MK"; try { localStorage.setItem("umrah-ops-city", S.city); } catch (e) {} cityUI(); }
+function cityUI() { document.body.classList.toggle("city-md", S.city === "MD"); document.querySelectorAll("#cityFlip span").forEach(x => x.classList.toggle("on", x.dataset.c === (S.city || "MK")));
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", S.city === "MD" ? "#16224f" : "#06352b"); }
 function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai" || leftMakkah(g, todayStr())); }
 
 /* ---------- backup: everything in one Excel file, built on the phone ---------- */
@@ -1808,7 +1844,7 @@ function bossBlock(g, n, date) {
 /* The day's checklist cards (tick activities, mark schedule sent, copy WhatsApp), one per group, used on Home. */
 function checklistCards(date) {
   // Groups not in Makkah yet (Madinah or Istanbul first, or still flying in) only show from the day they head to Makkah.
-  const notYet = (g, n) => { const T = tplOf(g); const first = T.findIndex(d => d.where === "MK"); return first > -1 && n < first && !T[n].items.length; };
+  const notYet = (g, n) => { const T = tplOf(g); const first = T.findIndex(d => d.where === (S.city || "MK")); return first > -1 && n < first && !T[n].items.length; };
   const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null && !notYet(x.g, x.n))
     .sort((a, b) => (a.g.kod || "").localeCompare(b.g.kod || ""));
   if (!list.length) return `<div class="timeline"><div class="empty" style="padding:20px">${IC.star}<div>No group programme on ${fmtShort(date)}.</div></div></div>`;
@@ -2209,7 +2245,7 @@ function viewGroup() {
   const date = todayStr();
   const ended = g => !g.arkib && groupWhere(g, date) === "selesai";
   const inArchive = g => g.arkib || ended(g) || leftMakkah(g, date);
-  const inMk = g => !g.arkib && groupWhere(g, date) === "MK";
+  const inMk = g => !g.arkib && groupWhere(g, date) === (S.city || "MK");
   const fc = { aktif: S.groups.filter(g => !inArchive(g)).length, makkah: S.groups.filter(inMk).length, arkib: S.groups.filter(inArchive).length };
   const shown = S.groups.filter(g => S.groupFilter === "arkib" ? inArchive(g) : S.groupFilter === "makkah" ? inMk(g) : !inArchive(g))
     .sort((a, b) => (a.tarikh || "").localeCompare(b.tarikh || "") || (a.kod || "").localeCompare(b.kod || ""));
@@ -2256,13 +2292,13 @@ function viewGroup() {
   <section class="row spread">
     <div class="seg" role="group" aria-label="Filter groups">
       <button data-act="gF" data-f="aktif" aria-pressed="${S.groupFilter === "aktif"}">Active · ${fc.aktif}</button>
-      <button data-act="gF" data-f="makkah" aria-pressed="${S.groupFilter === "makkah"}">In Makkah · ${fc.makkah}</button>
+      <button data-act="gF" data-f="makkah" aria-pressed="${S.groupFilter === "makkah"}">In ${cityName()} · ${fc.makkah}</button>
       <button data-act="gF" data-f="arkib" aria-pressed="${S.groupFilter === "arkib"}">Archive · ${fc.arkib}</button>
       <button data-act="backup" title="Download everything as an Excel file">Backup (Excel)</button>
     </div>
     ${showForm ? "" : `<button class="btn primary" data-act="newGroup" ${S.readOnly ? "disabled" : ""}>+ Add group</button>`}
   </section>
-  ${S.groupFilter === "arkib" ? `<div class="notice">Groups that have left Makkah (gone to Madinah or flown home) move here automatically. Groups you archive by hand (e.g. once they leave Makkah) are hidden from Today. Their rooms, complaints and checklists are kept.</div>` : ""}
+  ${S.groupFilter === "arkib" ? `<div class="notice">Groups that have left ${cityName()} (gone to the other city or flown home) move here automatically. Groups you archive by hand (e.g. once they leave Makkah) are hidden from Today. Their rooms, complaints and checklists are kept.</div>` : ""}
   ${cards ? `${shown.length > 1 ? `<div class="gtools"><button class="btn small ghost" data-act="gAll" data-v="${shown.every(g => S.openG[g.id]) ? "0" : "1"}">${shown.every(g => S.openG[g.id]) ? "Collapse all" : "Expand all"}</button></div>` : ""}<div class="glist">${cards}</div>` : emptyState(S.groupFilter === "arkib" ? "Nothing archived yet." : S.groupFilter === "makkah" ? "No group is in Makkah today." : "No active groups. Tap + Add group to start.")}`;
 }
 
@@ -2298,12 +2334,12 @@ function viewBilik() {
   // busiest first, with the pilgrim count.
   const hotelPaxN = new Map();
   const todayR = todayStr(); const stillIn = r => { const out = parseEnDate(r.keluar); return !out || out >= todayR; }; // not checked out yet
-  S.rooms.filter(r => r.hotel && (!F.g || r.groupId === F.g) && r.bandar === "Makkah" && (F.g || S.showReturned || (!returned(gById(r.groupId)) && stillIn(r))))
+  S.rooms.filter(r => r.hotel && (!F.g || r.groupId === F.g) && r.bandar === cityName() && (F.g || S.showReturned || (!returned(gById(r.groupId)) && stillIn(r))))
     .forEach(r => hotelPaxN.set(r.hotel, (hotelPaxN.get(r.hotel) || 0) + (r.penghuni || "").split(/;\s*/).filter(Boolean).length));
   if (F.h && !hotelPaxN.has(F.h)) hotelPaxN.set(F.h, 0);
   const hotels = [...hotelPaxN].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const cities = []; // this team works in Makkah: the Rooms tab only shows Makkah rooms (no city switch)
-  let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && r.bandar === "Makkah");
+  let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && r.bandar === cityName());
   const goneN = F.g || S.showReturned ? 0 : base.filter(r => returned(gById(r.groupId))).length;
   if (goneN) base = base.filter(r => !returned(gById(r.groupId)));
   if (F.q) { const q = F.q.toLowerCase(); base = base.filter(r => [r.penghuni, r.bilik, r.slot, r.ref, r.conf].some(x => String(x || "").toLowerCase().includes(q))); }
@@ -2364,7 +2400,7 @@ function viewBilik() {
   <section style="display:flex;flex-direction:column;gap:8px">
     <div class="row spread"><span style="font-weight:700">${list.length} rooms · ${nPeople} people${anyQF ? ` <span style="font-weight:500;color:var(--muted)">(filtered)</span>` : ""}</span>${anyQF ? `<button class="btn small ghost" data-act="qfClear">Clear filters</button>` : ""}</div>
     <div class="qfbar" role="group" aria-label="Quick filters">${qchips}</div>
-    ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have left Makkah (archived) are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of archived groups too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
+    ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have left ${cityName()} (archived) are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of archived groups too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
   </section>
   ${S.showRoomForm ? "" : `<div class="row"><button class="btn" data-act="roomForm" ${S.readOnly ? "disabled" : ""}>+ Add rooms</button><span style="font-size:.78rem;color:var(--muted)">Type the real room number in the box once the hotel assigns it.</span></div>`}
   <form class="panel" id="roomForm" ${S.showRoomForm ? "" : "hidden"}>
@@ -2919,6 +2955,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
   // Boss view: the whole app flips to view only (nothing can be ticked, sent, edited or deleted). Remembered on this phone.
+  if (act === "cityFlip") { setCity(S.city === "MD" ? "MK" : "MD"); S.roomFilter.h = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Showing " + cityName()); return; }
   if (act === "bossView") { setBoss(!S.boss); toast(S.boss ? "Boss view: view only" : "Back to staff mode"); return; }
   if (act === "signOut") { if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Tap again to sign out"; return; } window.umrahSignOut(); return; }
   if (act === "addPhoto") { S.photoFor = b.dataset.pid; const inp = document.getElementById("photoInput"); inp.value = ""; inp.click(); return; }
@@ -3181,6 +3218,7 @@ document.addEventListener("submit", async e => {
   S.date = todayStr();
   try { const hm = localStorage.getItem("umrah-ops-harimode"); if (hm) S.hariMode = hm; } catch (e) {}
   try { if (localStorage.getItem("umrah-ops-boss") === "1") setBoss(true, true); } catch (e) {}
+  try { S.city = localStorage.getItem("umrah-ops-city") === "MD" ? "MD" : "MK"; } catch (e) { S.city = "MK"; } cityUI();
   try { S.homeUi = JSON.parse(localStorage.getItem("umrah-home-ui") || "{}") || {}; } catch (e) { S.homeUi = {}; }
   const h = location.hash.slice(1); let v = null; try { v = localStorage.getItem("umrah-ops-view"); } catch (e) {}
   S.view = h && VIEWS.includes(h) && h !== "home" ? h : "home"; if (location.hash !== "#" + S.view) history.replaceState(null, "", "#" + S.view);
