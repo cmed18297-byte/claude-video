@@ -1513,6 +1513,14 @@ function cityName() { return S.city === "MD" ? "Madinah" : "Makkah"; }
 function setCity(c) { S.city = c === "MD" ? "MD" : "MK"; try { localStorage.setItem("umrah-ops-city", S.city); } catch (e) {} cityUI(); }
 function cityUI() { document.body.classList.toggle("city-md", S.city === "MD"); document.querySelectorAll("#cityFlip span").forEach(x => x.classList.toggle("on", x.dataset.c === (S.city || "MK")));
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", S.city === "MD" ? "#16224f" : "#06352b"); }
+/* Is day n of the group's itinerary a day for the chosen city's team? Days spent in that city (Makkah mode also
+   covers Taif), the day the group leaves it (bus/train to the other city, or to the airport), and the arrival day
+   straight from the airport. So Madinah mode shows the Madinah programme, Makkah mode the Makkah programme. */
+function cityDay(g, n) {
+  const T = tplOf(g); const W = S.city || "MK"; const mine = W === "MD" ? ["MD"] : ["MK", "TF"]; const other = W === "MD" ? ["MK", "TF"] : ["MD"];
+  const w = i => (T[i] || {}).where;
+  return mine.includes(w(n)) || (n > 0 && mine.includes(w(n - 1))) || (mine.includes(w(n + 1)) && !other.includes(w(n)));
+}
 function returned(g) { return !!g && (g.arkib || groupWhere(g, todayStr()) === "selesai" || leftMakkah(g, todayStr())); }
 
 /* ---------- backup: everything in one Excel file, built on the phone ---------- */
@@ -1758,7 +1766,7 @@ function emptyState(msg, extra = "") { return `<div class="timeline"><div class=
 function parseEnDate(t) { const m = String(t || "").match(/(\d{1,2})\s+([A-Za-z]{3})\w*\s+(\d{4})/); if (!m) return ""; const mi = MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); return mi < 0 ? "" : m[3] + "-" + String(mi + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0"); }
 function dayEvents(date) {
   const out = [];
-  S.groups.filter(isActive).forEach(g => { const n = groupDay(g, date); if (n === null) return; const d = tplOf(g)[n]; d.items.forEach((it, i) => out.push({ g, n, i, it, where: d.where, lbl: dayLabel(d) })); });
+  S.groups.filter(isActive).forEach(g => { const n = groupDay(g, date); if (n === null || !cityDay(g, n)) return; const d = tplOf(g)[n]; d.items.forEach((it, i) => out.push({ g, n, i, it, where: d.where, lbl: dayLabel(d) })); });
   return out.sort((a, b) => (a.it.t || "99").localeCompare(b.it.t || "99") || (a.g.kod || "").localeCompare(b.g.kod || ""));
 }
 function pendingItems(date) {
@@ -1805,7 +1813,7 @@ function homeSection(key, title, sub, meta, body) {
 }
 /* Small "not done" mark on the Today / Tomorrow headings: schedules not sent yet for that day (groups still in Makkah). */
 function unfinished(date) {
-  const n = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).filter(g => { const k = groupDay(g, date); return k !== null && tplOf(g)[k].items.length && !isSent(g.id, k); }).length;
+  const n = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).filter(g => { const k = groupDay(g, date); return k !== null && cityDay(g, k) && tplOf(g)[k].items.length && !isSent(g.id, k); }).length;
   return n ? ` <span class="unf" title="${n} schedule${n > 1 ? "s" : ""} not sent">⚠ ${n} not sent</span>` : ` <span class="unf ok" title="All schedules sent">✓</span>`;
 }
 /* Home summary: pilgrims in Makkah, in Madinah, and everyone on the trip that day (incl. Taif, Istanbul, travelling). */
@@ -1845,7 +1853,7 @@ function bossBlock(g, n, date) {
 function checklistCards(date) {
   // Groups not in Makkah yet (Madinah or Istanbul first, or still flying in) only show from the day they head to Makkah.
   const notYet = (g, n) => { const T = tplOf(g); const first = T.findIndex(d => d.where === (S.city || "MK")); return first > -1 && n < first && !T[n].items.length; };
-  const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null && !notYet(x.g, x.n))
+  const list = S.groups.filter(g => isActive(g) && !leftMakkah(g, date)).map(g => ({ g, n: groupDay(g, date) })).filter(x => x.n !== null && !notYet(x.g, x.n) && cityDay(x.g, x.n))
     .sort((a, b) => (a.g.kod || "").localeCompare(b.g.kod || ""));
   if (!list.length) return `<div class="timeline"><div class="empty" style="padding:20px">${IC.star}<div>No group programme on ${fmtShort(date)}.</div></div></div>`;
   return `<div class="cards days">${list.map(({ g, n }) => dayBlock(g, n, { showGroup: true, today: date === todayStr() })).join("")}</div>`;
