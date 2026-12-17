@@ -1321,6 +1321,46 @@ const TPL_TK04 = [
     { t: "15:20", a: "Depart Istanbul for Kuala Lumpur", tr: "TK 62", k: "air" } ] },
   { day: 13, where: "KL", items: [ { t: "06:35", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] },
 ];
+/* VIP SV 19 DEC 2026 (YMM Che Puan Besar Hajah Haminah): Makkah 7 + Madinah 4 nights. Two flights in:
+   5 from KLIA (SV 835) and 5 from London (SV 120). GMC throughout, Haramain train both ways. Out 30 Dec SV 117 to London;
+   the Malaysia five stay in London until SV 120/834 home on 5-6 Jan (own arrangement). */
+const TPL_SV19V = [
+  { day: 0, where: "KL", items: [
+    { t: "14:35", a: "Assemble at KLIA Level 5 (Malaysia group, 5 pax)", d: "Check-in, briefing, passports & boarding passes handed out. Be in ihram.", tr: "—" },
+    { t: "14:15", a: "London group departs Heathrow (5 pax)", tr: "SV 120", k: "air" },
+    { t: "17:35", a: "Depart for Jeddah (Malaysia group)", d: "Make umrah niyyah 1½ hours before landing.", tr: "SV 835", k: "air" },
+    { t: "21:45", a: "Malaysia group lands in Jeddah: immigration, baggage, customs", d: "Tanfizi service for YMM Tuanku and Datin Hasimah.", tr: "—", k: "air" },
+    { t: "23:20", a: "London group lands in Jeddah: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" } ] },
+  { day: 1, where: "MK", items: [
+    { t: "01:00", a: "Leave Jeddah for Makkah", d: "2 GMC for the Malaysia group, 1 GMC for the London group.", tr: "3 GMC", k: "move" },
+    { t: "03:00", a: "Arrive Al-Marwa Rayhaan by Rotana, check in", d: "Full board international menu from breakfast 20 Dec.", tr: "GMC", k: "in" },
+    { t: "", a: "First umrah (led by own mutawwif)", tr: "Walk" } ] },
+  { day: 2, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH + " Led by own murshid.", tr: "VIP bus" } ] },
+  { day: 3, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 4, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah) + Wadi Fajr", tr: "VIP bus" } ] },
+  { day: 5, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", tr: "VIP bus" } ] },
+  { day: 6, where: "MK", items: [ { t: "", a: "Free time (Friday)", tr: "—" } ] },
+  { day: 7, where: "MD", items: [
+    { t: "13:00", a: "Check out of Makkah, GMC to Makkah train station", d: "Last meal in Makkah is breakfast 26 Dec.", tr: "3 GMC", k: "out" },
+    { t: "14:00", a: "At Makkah Haramain station", tr: "—" },
+    { t: "15:00", a: "Haramain train to Madinah (business class)", tr: "Train", k: "train" },
+    { t: "17:20", a: "Arrive Madinah, straight to The Biltmore by GMC", tr: "3 GMC", k: "in" } ] },
+  { day: 8, where: "MD", items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] },
+  { day: 9, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "VIP bus" } ] },
+  { day: 10, where: "MD", items: [
+    { t: "14:20", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
+    { t: "21:00", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] },
+  { day: 11, where: "AIR", items: [
+    { t: "08:00", a: "Check out of Madinah hotel, GMC to Madinah train station", tr: "3 GMC", k: "out" },
+    { t: "10:00", a: "Haramain train to Jeddah airport (business class)", tr: "Train", k: "train" },
+    { t: "11:54", a: "Arrive King Abdulaziz Airport, Jeddah", tr: "—", k: "air" },
+    { t: "12:35", a: "At Jeddah airport: check-in", d: "Passports & boarding passes. Tanfizi service for YMM Tuanku and Datin Hasimah.", tr: "—", k: "air" },
+    { t: "16:35", a: "Depart Jeddah for London (all 10)", tr: "SV 117", k: "air" },
+    { t: "20:20", a: "Arrive London", d: "Malaysia group: own arrangement in London 30 Dec to 5 Jan.", tr: "—", k: "air" } ] },
+  { day: 17, where: "KL", items: [ { t: "14:15", a: "Malaysia group departs Heathrow for Jeddah (transit)", tr: "SV 120", k: "air" } ] },
+  { day: 18, where: "KL", items: [
+    { t: "02:15", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 834", k: "air" },
+    { t: "15:55", a: "Arrive Kuala Lumpur", tr: "—", k: "air" } ] } ];
 const TEMPLATES = {
   "MH-MK": { name: "Makkah first · 12D/10N", desc: "Makkah 6 nights + Madinah 4 nights", anchor: "KLIA departure date (Day 1)", days: TPL_MK },
   "SV-TF": { name: "Taif first · 12D/11N", desc: "Taif 1 + Makkah 6 + Madinah 4 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TF },
@@ -1338,6 +1378,7 @@ const TEMPLATES = {
   "MH16-A": { name: "MH 16 Dec A · Madinah first · 11D/9N", desc: "Madinah 4 + Makkah 5 nights · bus or train to Makkah 20 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M16A },
   "MH16-B": { name: "MH 16 Dec B · Madinah first · 11D/9N", desc: "Madinah 4 + Makkah 5 nights · bus or train to Makkah 20 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M16B },
   "MH17": { name: "MH 17 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 21 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M17 },
+  "SV19-VIP": { name: "VIP SV 19 Dec · Makkah first · KUL + London", desc: "Makkah 7 + Madinah 4 nights · GMC · train to Madinah 26 Dec · out to London 30 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV19V },
   "SV18": { name: "SV 18 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 22 Dec · home from Jeddah 28 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV18 },
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
@@ -1364,7 +1405,7 @@ const HIDE_MADINAH = true;
 const INTERCITY = /447 km|Haramain|train station|Makkah|Arrive Madinah, (hotel check-in|straight)/i;
 const MADINAH_SIDE = /Arrive Madinah:|Madinah hotel|Madinah airport|Prince Mohammed|Depart Madinah|Late check-out of Madinah/i;
 /* Nothing to send or tick at the Malaysian airport or in transit: KLIA, Senai, Dubai, and landing back home. */
-const OFFSHORE = /KLIA|Senai|Dubai|^Depart for Jeddah|^Depart Johor for Jeddah|^Arrive Kuala Lumpur|^Arrive Johor Bahru|Bursa|Istanbul ziarah|^Arrive Istanbul|^Depart Istanbul|^Check out in Istanbul|Cairo/i;
+const OFFSHORE = /KLIA|Heathrow|Senai|Dubai|^Depart for Jeddah|^Depart Johor for Jeddah|^Arrive Kuala Lumpur|^Arrive Johor Bahru|Bursa|Istanbul ziarah|^Arrive Istanbul|^Depart Istanbul|^Check out in Istanbul|Cairo/i;
 const _noMd = new WeakMap();
 function withoutMadinah(days) {
   if (_noMd.has(days)) return _noMd.get(days);
