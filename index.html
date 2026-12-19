@@ -97,6 +97,8 @@ body.city-md { --band-1: #16224f; --band-2: #26398a; --band-3: #4a64c4; }
 .cityflip span { padding: 7px 12px; border-radius: 999px; opacity: .7; transition: background .2s, color .2s, opacity .2s; }
 .cityflip span.on { background: var(--band-ink); color: var(--band-1); opacity: 1; }
 .cityflip svg { width: 14px; height: 14px; margin: 0 2px; opacity: .7; }
+.pwt { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ptel { font: 600 .74rem/1 var(--f-mono); color: var(--mk); background: var(--mk-soft); padding: 4px 7px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
 .title .kicker::before { content: ""; width: 18px; height: 1px; background: currentColor; }
 h1 { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.55rem, 4.5vw, 2.2rem); line-height: 1.05; margin: 8px 0 6px; letter-spacing: -0.02em; text-wrap: balance; }
 .title p { margin: 0; font-size: .85rem; opacity: .78; }
@@ -1014,6 +1016,42 @@ const TPL_SV18 = [
     { t: "", a: "At the airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" },
     { t: "10:55", a: "Depart Jeddah for Kuala Lumpur", tr: "SV 840", k: "air" } ] },
   { day: 11, where: "KL", items: [ { t: "00:35", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] } ];
+/* EK 21 DEC 2026: 10D/8N, Makkah 5 + Madinah 3 nights (Makkah first), via Dubai both ways, home from Madinah.
+   Day 0 = KLIA assembly the night before (20 Dec). 26 Dec: bus 09:00 or Haramain train 14:00 to Madinah. */
+const TPL_EK21 = [
+  { day: 0, lbl: "Assembly", where: "KL", items: [ { t: "21:15", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out. Be in ihram before boarding.", tr: "—" } ] },
+  { day: 1, where: "MK", items: [
+    { t: "01:25", a: "Depart KLIA for Dubai", tr: "EK 343", k: "air" },
+    { t: "04:40", a: "Arrive Dubai International (3h 20m transit)", tr: "—", k: "air" },
+    { t: "07:05", a: "Depart Dubai for Jeddah", tr: "EK 805", k: "air" },
+    { t: "09:20", a: "Arrive Jeddah: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" },
+    { t: "11:20", a: "Leave Jeddah for the Makkah hotel", tr: "Bus", k: "move" },
+    { t: "", a: "Arrive Makkah hotel, check in", tr: "—", k: "in" },
+    { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] },
+  { day: 2, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 3, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus" } ] },
+  { day: 4, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah)", tr: "Bus" } ] },
+  { day: 5, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", d: "Friday.", tr: "Bus" } ] },
+  { day: 6, where: "MD", items: [
+    { t: "09:00", a: "Check out of Makkah, leave for Madinah (447 km)", d: "Bus passengers.", tr: "Bus", k: "out" },
+    { t: "12:00", a: "Train passengers: check out of Makkah, bus to Makkah train station", tr: "Bus", k: "out" },
+    { t: "13:00", a: "Train passengers at Makkah Haramain station", tr: "—" },
+    { t: "14:00", a: "Haramain train to Madinah (train passengers)", tr: "Train", k: "train" },
+    { t: "15:00", a: "Arrive Madinah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
+    { t: "16:25", a: "Arrive Madinah, straight to hotel (train passengers)", tr: "Bus", k: "in" } ] },
+  { day: 7, where: "MD", items: [
+    { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" },
+    ...RAUDHAH_1420 ] },
+  { day: 8, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
+  { day: 9, where: "AIR", items: [
+    { t: "13:00", a: "Check out of Madinah hotel", tr: "—", k: "out" },
+    { t: "14:00", a: "Leave for Prince Mohammed bin Abdulaziz Airport, Madinah", tr: "Bus", k: "move" },
+    { t: "", a: "At Madinah airport: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" },
+    { t: "18:00", a: "Depart Madinah for Dubai", tr: "EK 810", k: "air" },
+    { t: "21:30", a: "Arrive Dubai (6h 40m transit)", tr: "—", k: "air" } ] },
+  { day: 10, where: "KL", items: [
+    { t: "03:40", a: "Depart Dubai for Kuala Lumpur", tr: "EK 346", k: "air" },
+    { t: "14:45", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] } ];
 /* SV 16 DEC 2026, Umrah + ziarah Cairo & Alexandria: 14D/12N, Cairo 3 + Madinah 4 + Makkah 5 nights.
    Day 0 = KLIA assembly the night before (15 Dec). */
 const TPL_SV16 = [
@@ -1380,6 +1418,7 @@ const TEMPLATES = {
   "MH17": { name: "MH 17 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 21 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M17 },
   "SV19-VIP": { name: "VIP SV 19 Dec · Makkah first · KUL + London", desc: "Makkah 7 + Madinah 4 nights · GMC · train to Madinah 26 Dec · out to London 30 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV19V },
   "SV18": { name: "SV 18 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 22 Dec · home from Jeddah 28 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV18 },
+  "EK21": { name: "EK 21 Dec · Makkah first via Dubai · 10D/8N", desc: "Makkah 5 + Madinah 3 nights · bus or train to Madinah 26 Dec · home from Madinah", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_EK21 },
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
@@ -1502,7 +1541,7 @@ function groupInfo(g, where) {
   if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
   // Total pilgrims (from the rooming list for the city, staff not counted; else the group's pax) and how many take the train.
   const total = paxTotal(g, where);
-  const train = g.transfer === "train" ? total : Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).length;
+  const train = g.transfer === "train" ? total : new Set(Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).map(j => j.nama ? normName(j.nama) : j.id)).size; // aliases from linkJemaah counted once
   // Train = pilgrims on the train list; everyone else goes by bus.
   if (total) lines.push(`<span><b>Jemaah</b>${total} · Train ${Math.min(train, total)} · Bus ${Math.max(total - train, 0)}</span>`);
   return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : "";
@@ -1664,14 +1703,14 @@ async function boot() {
   db.collection("aduan").onSnapshot(snap => { S.aduan = snap.docs.map(d => ({ ...d.data(), id: d.id })); settle("aduan", snap); render(); }, fail);
   db.collection("keretapi").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = d.data().naik || {}; }); S.board = m; settle("keretapi", snap); render(); }, fail);
   db.collection("settings").onSnapshot(snap => { const c = snap.docs.find(d => d.id === "contacts"); CONTACTS = (c && c.data().list) || []; const dr = snap.docs.find(d => d.id === "drafts"); S.drafts = (dr && dr.data().list) || null; render(); }, () => {});
-  db.collection("jemaah").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = { ...d.data(), id: d.id }; }); S.jemaah = m; settle("jemaah", snap); render(); }, fail);
+  db.collection("jemaah").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = { ...d.data(), id: d.id }; }); S.jemaah = linkJemaah(m); settle("jemaah", snap); render(); }, fail);
   db.collection("rooms").onSnapshot(snap => { S.rooms = snap.docs.map(d => ({ ...d.data(), id: d.id })); settle("rooms", snap); render(); }, fail);
   db.collection("progress").onSnapshot(snap => { const p = {}; snap.docs.forEach(d => { p[d.id] = { done: d.data().done || {}, sent: d.data().sent || {} }; }); S.progress = p; settle("progress", snap); render(); }, fail);
 }
 function startLocal() {
   S.mode = "local";
   let data = null; try { data = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) {}
-  if (data) { S.groups = data.groups || []; S.rooms = data.rooms || []; S.progress = data.progress || {}; S.aduan = data.aduan || []; S.jemaah = data.jemaah || {}; S.board = data.board || {}; }
+  if (data) { S.groups = data.groups || []; S.rooms = data.rooms || []; S.progress = data.progress || {}; S.aduan = data.aduan || []; S.jemaah = linkJemaah(data.jemaah || {}); S.board = data.board || {}; }
   render();
 }
 
@@ -1685,6 +1724,16 @@ function normName(n) { return String(n || "").toUpperCase().replace(/\s+/g, " ")
 function hashStr(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
 function personId(gid, name) { return "p-" + gid.replace(/^g-/, "") + "-" + hashStr(normName(name)); }
 let _pc = { rooms: null, map: null };
+/* Jemaah docs imported from the Excel files use ids like p-sv18dec-t01; the app looks people up by
+   personId(group, name). Index each doc under that id too, so its flags (Train, Wheelchair...) and notes show. */
+function linkJemaah(m) {
+  Object.values(m).forEach(d => { if (!d || !d.nama || !d.groupId) return; const k = personId(d.groupId, d.nama);
+    if (!(k in m)) Object.defineProperty(m, k, { value: { ...d, id: k }, enumerable: false, writable: true, configurable: true }); }); // hidden from Object.values, so nothing is counted twice
+  return m;
+}
+/* Phone number of a pilgrim in a room (from the Excel manifest), keyed by the name as written in the room. */
+function telOf(r, n) { const t = r.telefon || {}; return t[normName(n)] || t[normName(displayName(n))] || ""; }
+function telHref(t) { let d = String(t).replace(/\D/g, ""); if (d.startsWith("0")) d = "6" + d; return "tel:+" + d; }
 function people() {
   if (_pc.rooms === S.rooms) return _pc.map;
   const map = new Map();
@@ -2391,7 +2440,7 @@ function viewBilik() {
   let base = S.rooms.filter(r => (!F.g || r.groupId === F.g) && (!F.h || r.hotel === F.h) && r.bandar === cityName());
   const goneN = F.g || S.showReturned ? 0 : base.filter(r => returned(gById(r.groupId))).length;
   if (goneN) base = base.filter(r => !returned(gById(r.groupId)));
-  if (F.q) { const q = F.q.toLowerCase(); base = base.filter(r => [r.penghuni, r.bilik, r.slot, r.ref, r.conf].some(x => String(x || "").toLowerCase().includes(q))); }
+  if (F.q) { const q = F.q.toLowerCase(); const qd = q.replace(/\D/g, ""); base = base.filter(r => [r.penghuni, r.bilik, r.slot, r.ref, r.conf].some(x => String(x || "").toLowerCase().includes(q)) || (qd.length >= 4 && Object.values(r.telefon || {}).some(t => String(t).replace(/\D/g, "").includes(qd)))); }
   const roomKinds = r => { const set = new Set(); if (gById(r.groupId)?.transfer === "train") set.add("train"); (r.penghuni || "").split(/;\s*/).filter(Boolean).forEach(n => { const pp = people().get(personId(r.groupId, n)); if (pp) pflags(pp).forEach(f => set.add(f.k)); }); return set; };
   const kindsOf = new Map(base.map(r => [r.id, roomKinds(r)]));
   const QF = {
@@ -2428,7 +2477,7 @@ function viewBilik() {
         </button>
 
       </div>
-      <div class="rnames">${ppl.map(nameBtn).join("")}</div>
+      <div class="rnames">${ppl.map(p => { const t = telOf(r, p.nama); return t ? `<span class="pwt">${nameBtn(p)}<a class="ptel" href="${telHref(t)}" aria-label="Call ${esc(displayName(p.nama))}">${esc(t)}</a></span>` : nameBtn(p); }).join("")}</div>
       ${isOpen ? `<div class="rbody">
         <div class="row" style="gap:8px"><input class="roomno" id="rn-${r.id}" data-room="${r.id}" value="${esc(r.bilik || "")}" placeholder="Room no." aria-label="Room number for ${esc(r.slot || "")}" ${S.readOnly ? "disabled" : ""}><span class="slot" style="margin:0">${esc(r.slot || "")} · ${esc(r.bandar || "")}${r.masuk ? ` · ${esc(r.masuk.replace(/ 20\d\d$/, ""))} → ${esc((r.keluar || "").replace(/ 20\d\d$/, ""))}` : ""}</span></div>
         ${meals.length ? `<div class="meal" style="margin:0">${meals.map(([c, l]) => `<span class="chip ${c}">${l}</span>`).join("")}</div>` : ""}
@@ -2664,11 +2713,12 @@ function viewJadual() {
 
 /* ---------- sheet (search, person, report) ---------- */
 function searchResults() {
-  const q = normName(S.sq); if (q.length < 2) return `<div class="notice">Type at least 2 letters of a name, room number or booking code (UM…).</div>`;
-  const res = [...people().values()].filter(p => normName(p.nama).includes(q) || p.rooms.some(r => [r.bilik, r.slot, r.ref].some(x => normName(x).includes(q)))).slice(0, 40);
+  const q = normName(S.sq); if (q.length < 2) return `<div class="notice">Type at least 2 letters of a name, room number, booking code (UM…) or phone number.</div>`;
+  const qd = q.replace(/\D/g, ""); const telP = p => p.rooms.map(r => telOf(r, p.nama)).find(Boolean) || "";
+  const res = [...people().values()].filter(p => normName(p.nama).includes(q) || p.rooms.some(r => [r.bilik, r.slot, r.ref].some(x => normName(x).includes(q))) || (qd.length >= 4 && telP(p).replace(/\D/g, "").includes(qd))).slice(0, 40);
   if (!res.length) return `<div class="notice">No pilgrim matches “${esc(S.sq)}”.</div>`;
   return res.map(p => { const g = gById(p.groupId); const r = curRoom(p, todayStr()) || p.rooms[0];
-    return `<button class="sitem" data-act="person" data-pid="${p.id}"><span class="top"><span class="chip grp">${esc(g?.kod || "")}</span>${isFit(p) ? FIT_CHIP : ""}${esc(displayName(p.nama))}${flagChips(p)}</span><span class="sub">${r ? `${esc(r.hotel)} · ${r.bilik ? "Room " + esc(r.bilik) : esc(r.slot || "") + " (no room no. yet)"}` : ""}${p.rooms[0]?.ref ? " · " + esc(p.rooms[0].ref) : ""}</span></button>`; }).join("");
+    return `<button class="sitem" data-act="person" data-pid="${p.id}"><span class="top"><span class="chip grp">${esc(g?.kod || "")}</span>${isFit(p) ? FIT_CHIP : ""}${esc(displayName(p.nama))}${flagChips(p)}</span><span class="sub">${r ? `${esc(r.hotel)} · ${r.bilik ? "Room " + esc(r.bilik) : esc(r.slot || "") + " (no room no. yet)"}` : ""}${p.rooms[0]?.ref ? " · " + esc(p.rooms[0].ref) : ""}${telP(p) ? " · " + esc(telP(p)) : ""}</span></button>`; }).join("");
 }
 function personSheet(id) {
   const p = people().get(id); const doc = S.jemaah[id] || {};
@@ -2682,7 +2732,7 @@ function personSheet(id) {
       ${mealOf(r).length ? `<div class="meal">${mealOf(r).map(([c, l]) => `<span class="chip ${c}">${l}</span>`).join("")}</div>` : ""}
       ${mates.length ? `<div style="font-size:.8rem;color:var(--muted)">With: ${mates.map(m => esc(displayName(m))).join(", ")}</div>` : ""}</div>`; }).join("");
   return `<div class="sheet-head"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(g?.kod || "")}</span>${auto.map(k => `<span class="fl ${k} auto">${k === "vvip" ? "VVIP" : k === "child" ? "Child" : "Staff"}</span>`).join("")}</div>
-    <h2 style="margin-top:8px">${esc(displayName(p.nama))}</h2><div style="font-size:.78rem;color:var(--muted)">${esc(p.rooms[0]?.ref || "")}${g?.ketua ? ` · Leader ${esc(g.ketua)}${g.telKetua ? " " + esc(g.telKetua) : ""}` : ""}</div></div>
+    <h2 style="margin-top:8px">${esc(displayName(p.nama))}</h2>${(() => { const t = p.rooms.map(r => telOf(r, p.nama)).find(Boolean); return t ? `<a class="ptel" style="display:inline-block;margin:2px 0 6px" href="${telHref(t)}">${esc(t)}</a>` : ""; })()}<div style="font-size:.78rem;color:var(--muted)">${esc(p.rooms[0]?.ref || "")}${g?.ketua ? ` · Leader ${esc(g.ketua)}${g.telKetua ? " " + esc(g.telKetua) : ""}` : ""}</div></div>
     <button class="btn small ghost" data-act="closeSheet" aria-label="Close">Close</button></div>
   ${stays}
   <form id="personForm" data-pid="${id}" style="display:flex;flex-direction:column;gap:12px">
