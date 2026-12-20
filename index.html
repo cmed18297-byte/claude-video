@@ -1201,6 +1201,19 @@ const TPL_M14 = TPL_MK.map(d =>
     { t: "14:30", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
     { t: "21:30", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] } :
   d.day === 9 ? { ...d, items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] } : d);
+/* MH 20 DEC 2026: Makkah first 12D/10N, MH 156 in / MH 159 out of Madinah. Thu 24 Dec Tan'eem/Taif, Fri free,
+   26 Dec to Madinah: bus 09:00, pilgrims tagged Train take the 14:00 Haramain train. */
+const TPL_M20 = TPL_MK.map(d =>
+  d.day === 1 ? { ...d, items: [
+    { t: "01:40", a: "Leave Jeddah for Makkah", tr: "Bus", k: "move" },
+    { t: "02:40", a: "Arrive Makkah hotel, check in", d: "Official check-in is 17:00. Make sure rooms are ready or a transit room is arranged.", tr: "Bus", k: "in" },
+    { t: "", a: "First umrah (led by mutawwif)", d: "Then free time / umrah debrief.", tr: "Walk" } ] } :
+  d.day === 4 ? { ...d, items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem) / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] } :
+  d.day === 5 ? { ...d, items: [ { t: "", a: "Free time (Friday)", tr: "—" } ] } :
+  d.day === 6 ? TPL_M14.find(x => x.day === 6) :
+  d.day === 9 ? { ...d, items: [
+    { t: "14:30", a: "Raudhah (men)", d: "Nusuk permit required.", tr: "Walk" },
+    { t: "21:30", a: "Raudhah (women)", d: "Nusuk permit required.", tr: "Walk" } ] } : d);
 /* MH 10 DEC 2026 (A): Madinah first 12D/10N, MH 152 in / MH 157 out of Jeddah. 14 Dec to Makkah: bus 09:00, the pilgrims
    tagged Train take the 12:50 Haramain train. Last day: Jeddah city tour, then the night flight. */
 const M10A_MD = [
@@ -1459,6 +1472,7 @@ const TEMPLATES = {
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
+  "MH20": { name: "MH 20 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 24 Dec · bus or train to Madinah on 26 Dec · home from Madinah", anchor: "KLIA departure date (Day 1)", days: TPL_M20 },
   "MH14": { name: "MH 14 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 19 Dec · bus or train to Madinah on 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M14 },
   "MH10-A": { name: "MH 10 Dec A · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah on 14 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M10A },
   "MH10-AZ": { name: "MH 10 Dec A · En. Azri family", desc: "Madinah 4 + Makkah 5 + Jeddah 1 night · train, GMC, Taif", anchor: "KLIA departure date (Day 1)", days: TPL_M10AZ },
@@ -1598,7 +1612,8 @@ function gName(g) { return (g.nama || "").replace(/\s+20\d\d\b/g, "").replace(/\
 function groupHead(g, date, extra = "") {
   const T = tplOf(g); const n = groupDay(g, date); const w = groupWhere(g, date);
   const cities = T.map(d => d.where).filter(x => x === "MK" || x === "MD");
-  const hw = w === "MK" || w === "MD" ? w : (w === "belum" ? cities[0] : cities[cities.length - 1]) || "MK";
+  const next = n !== null ? T.slice(n).map(d => d.where).find(x => x === "MK" || x === "MD") : null;
+  const hw = w === "MK" || w === "MD" ? w : (w === "belum" ? cities[0] : next || cities[cities.length - 1]) || "MK";
   const day = n !== null ? dayLabel(T[n]) : w === "belum" ? "Starts " + fmtShort(g.tarikh) : "Finished";
   return `<span class="ghx"><span class="row" style="gap:6px;flex-wrap:nowrap;min-width:0"><span class="chip grp">${esc(g.kod || "—")}</span><b class="hgname">${esc(gName(g))}</b></span>
     ${groupInfo(g, hw)}<span class="hgsub">${esc(day)} · ${whereChip(w)}${extra}</span></span>`;
