@@ -166,6 +166,7 @@ button.btn, .btn { font: 600 .86rem var(--f-body); border-radius: 10px; border: 
 input, select, textarea { font: 400 .92rem var(--f-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 40px; width: 100%; transition: border-color .2s, box-shadow .2s; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
 textarea { min-height: 110px; font-family: var(--f-mono); font-size: .8rem; }
+ul.notes { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
 label.f { display: flex; flex-direction: column; gap: 5px; font-size: .74rem; font-weight: 600; color: var(--muted); min-width: 0; }
 
 /* ---- stats ---- */
@@ -1018,6 +1019,40 @@ const TPL_SV18 = [
   { day: 11, where: "KL", items: [ { t: "00:35", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] } ];
 /* EK 21 DEC 2026: 10D/8N, Makkah 5 + Madinah 3 nights (Makkah first), via Dubai both ways, home from Madinah.
    Day 0 = KLIA assembly the night before (20 Dec). 26 Dec: bus 09:00 or Haramain train 14:00 to Madinah. */
+const TPL_EK22 = [
+  { day: 0, lbl: "Assembly", where: "KL", items: [ { t: "21:15", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out. Be in ihram before boarding.", tr: "—" } ] },
+  { day: 1, where: "MK", items: [
+    { t: "01:25", a: "Depart KLIA for Dubai", tr: "EK 343", k: "air" },
+    { t: "04:45", a: "Arrive Dubai International (2h 20m transit)", tr: "—", k: "air" },
+    { t: "07:05", a: "Depart Dubai for Jeddah", tr: "EK 805", k: "air" },
+    { t: "09:20", a: "Arrive Jeddah: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" },
+    { t: "11:20", a: "Leave Jeddah for the Makkah hotel", tr: "Bus", k: "move" },
+    { t: "13:20", a: "Arrive Makkah hotel, check in", tr: "—", k: "in" },
+    { t: "", a: "First umrah (led by mutawwif)", tr: "Walk" } ] },
+  { day: 2, where: "MK", items: [ { t: "", a: "Free time", tr: "—" } ] },
+  { day: 3, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus" } ] },
+  { day: 4, where: "MK", items: [ { t: "", a: "Free time", d: "Friday.", tr: "—" } ] },
+  { day: 5, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah)", tr: "Bus" } ] },
+  { day: 6, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem) / Taif ziarah for those who signed up", tr: "Bus" } ] },
+  { day: 7, where: "MD", items: [
+    { t: "09:00", a: "Check out of Makkah, leave for Madinah (447 km)", d: "Bus passengers.", tr: "Bus", k: "out" },
+    { t: "12:00", a: "Train passengers: check out of Makkah, bus to Makkah train station", tr: "Bus", k: "out" },
+    { t: "13:00", a: "Train passengers at Makkah Haramain station", tr: "—" },
+    { t: "14:00", a: "Haramain train to Madinah (train passengers)", tr: "Train", k: "train" },
+    { t: "15:00", a: "Arrive Madinah, hotel check-in (bus passengers)", tr: "Bus", k: "in" },
+    { t: "16:25", a: "Arrive Madinah, straight to hotel (train passengers)", tr: "Bus", k: "in" } ] },
+  { day: 8, where: "MD", items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] },
+  { day: 9, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
+  { day: 10, where: "MD", items: [ ...RAUDHAH_1420 ] },
+  { day: 11, where: "AIR", items: [
+    { t: "14:00", a: "Check out of Madinah hotel, bus to Jeddah", tr: "Bus", k: "out" },
+    { t: "22:15", a: "At King Abdulaziz Airport, Jeddah: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
+  { day: 12, where: "KL", items: [
+    { t: "04:15", a: "Depart Jeddah for Dubai", tr: "EK 802", k: "air" },
+    { t: "08:10", a: "Arrive Dubai (2h 30m transit)", tr: "—", k: "air" },
+    { t: "10:40", a: "Depart Dubai for Kuala Lumpur", tr: "EK 342", k: "air" },
+    { t: "21:55", a: "Arrive KLIA", d: "Domestic connections for those who booked.", tr: "—", k: "air" } ] }
+];
 const TPL_EK21 = [
   { day: 0, lbl: "Assembly", where: "KL", items: [ { t: "21:15", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out. Be in ihram before boarding.", tr: "—" } ] },
   { day: 1, where: "MK", items: [
@@ -1418,6 +1453,7 @@ const TEMPLATES = {
   "MH17": { name: "MH 17 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 21 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M17 },
   "SV19-VIP": { name: "VIP SV 19 Dec · Makkah first · KUL + London", desc: "Makkah 7 + Madinah 4 nights · GMC · train to Madinah 26 Dec · out to London 30 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV19V },
   "SV18": { name: "SV 18 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 22 Dec · home from Jeddah 28 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV18 },
+  "EK22": { name: "EK 22 Dec · Makkah first via Dubai · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · bus or train to Madinah 28 Dec · bus to Jeddah, home via Dubai", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_EK22 },
   "EK21": { name: "EK 21 Dec · Makkah first via Dubai · 10D/8N", desc: "Makkah 5 + Madinah 3 nights · bus or train to Madinah 26 Dec · home from Madinah", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_EK21 },
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
@@ -1533,6 +1569,8 @@ function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name ||
 /* "Petugas <name>" and "Hotel OLA 12 · SRO 7" lines, used on Home and the checklist header.
    Leader's own name only: drop "bin/binti ..." (father's name); no phone number. */
 function ketuaShort(g) { return (g.ketua || "").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p)\s.*$/i, "").trim(); }
+// Pilgrims on this group's train list (aliases from linkJemaah counted once).
+function trainCount(g) { return new Set(Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).map(j => j.nama ? normName(j.nama) : j.id)).size; }
 function groupInfo(g, where) {
   const lines = [];
   const ketua = ketuaShort(g);
@@ -1541,7 +1579,7 @@ function groupInfo(g, where) {
   if (hotel) lines.push(`<span><b>Hotel</b>${esc(hotel)}</span>`);
   // Total pilgrims (from the rooming list for the city, staff not counted; else the group's pax) and how many take the train.
   const total = paxTotal(g, where);
-  const train = g.transfer === "train" ? total : new Set(Object.values(S.jemaah || {}).filter(j => j.groupId === g.id && j.flags && j.flags.train).map(j => j.nama ? normName(j.nama) : j.id)).size; // aliases from linkJemaah counted once
+  const train = g.transfer === "train" ? total : trainCount(g);
   // Train = pilgrims on the train list; everyone else goes by bus.
   if (total) lines.push(`<span><b>Jemaah</b>${total} · Train ${Math.min(train, total)} · Bus ${Math.max(total - train, 0)}</span>`);
   return lines.length ? `<span class="hginfo">${lines.join("")}</span>` : "";
@@ -2332,7 +2370,7 @@ function groupForm(g) {
       ${f("trainArr", "Train arrives (if train)", v.trainArr || "", "time")}
       ${f("trainNo", "Train no. (if train)", v.trainNo || "", "text", "e.g. HHR 1022")}
       ${f("trainNota", "Train notes", v.trainNota || "", "text", "Coach, seats, booking ref")}
-      ${f("catatan", "Notes", v.catatan, "text", "Wheelchair users, Taif sign-ups, etc.")}
+      <label class="f" for="gf-catatan">Notes (one point per line)<textarea id="gf-catatan" name="catatan" rows="5" style="font-family:var(--f-body);font-size:.88rem" placeholder="Wheelchair users, Taif sign-ups, etc.">${esc(v.catatan)}</textarea></label>
     </div>
     <div class="notice" style="font-size:.8rem">Start date: Makkah-first and Madinah-first packages use the KLIA departure date (Day 1). The Taif-first package uses the KLIA assembly date, the night before Day 1 (e.g. SV 04 DEC → 3 Dec).</div>
     <div class="row"><button class="btn primary" type="submit" ${S.readOnly ? "disabled" : ""}>${g ? "Save" : "Add group"}</button>
@@ -2364,23 +2402,21 @@ function viewGroup() {
       <dl class="kv">
         ${fits.length ? `<dt>FIT</dt><dd class="fitline">${fits.map(nameBtn).join("")}</dd>` : ""}
         <dt>Itinerary</dt><dd>${esc(pkgName(g))}</dd>
-        <dt>Transfer</dt><dd>${g.transfer === "train" ? `<span class="chip md">Haramain train</span> ${g.trainDep ? "dep " + esc(g.trainDep) : "time not set"}${g.trainArr ? " → " + esc(g.trainArr) : ""}${g.trainNo ? " · " + esc(g.trainNo) : ""}` : "Bus (447 km)"}</dd>
+        <dt>Transfer</dt><dd>${g.transfer === "train" ? `<span class="chip md">Haramain train</span> ${g.trainDep ? "dep " + esc(g.trainDep) : "time not set"}${g.trainArr ? " → " + esc(g.trainArr) : ""}${g.trainNo ? " · " + esc(g.trainNo) : ""}` : (() => { const n = trainCount(g); return n ? `Bus · <span class="chip md">Train ${n} pax</span>${g.trainDep ? " dep " + esc(g.trainDep) : ""}${g.trainArr ? " → " + esc(g.trainArr) : ""}` : "Bus (447 km)"; })()}</dd>
         <dt>Dates</dt><dd class="mono">${g.tarikh ? fmtShort(g.tarikh) + " – " + fmtShort(addDays(g.tarikh, T.length - 1)) : "—"}</dd>
         <dt>Pilgrims</dt><dd>${esc(g.pax || "—")} pax · ${rooms.length} rooms</dd>
-        <dt>Complaints</dt><dd>${open.length ? `<span class="chip ${open.some(a => a.keutamaan === "segera") ? "bad" : "warn"}">${open.length} open</span>` : '<span class="chip ok">None open</span>'}</dd>
         ${g.hotelTaif ? `<dt>Taif</dt><dd>${esc(g.hotelTaif)}</dd>` : ""}
         <dt>Makkah</dt><dd>${esc(g.hotelMakkah || "—")}</dd>
         <dt>Madinah</dt><dd>${esc(g.hotelMadinah || "—")}</dd>
         <dt>Leader</dt><dd>${esc(g.ketua || "—")}${g.telKetua ? ` · <span class="mono">${esc(g.telKetua)}</span>` : ""}</dd>
         <dt>Mutawwif</dt><dd>${esc(g.mutawwif || "—")}${g.telMutawwif ? ` · <span class="mono">${esc(g.telMutawwif)}</span>` : ""}</dd>
         ${g.bas ? `<dt>Bus</dt><dd>${esc(g.bas)}</dd>` : ""}
-        ${g.catatan ? `<dt>Notes</dt><dd>${esc(g.catatan)}</dd>` : ""}
+        ${g.catatan ? `<dt>Notes</dt><dd><ul class="notes">${g.catatan.split(/\n+/).filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join("")}</ul></dd>` : ""}
       </dl>
       <div><div class="row spread" style="font-size:.74rem;color:var(--muted)"><span>Activities done · ${sentN}/${T.length} schedules sent</span><span class="mono">${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div></div>
       <div class="row"><button class="btn small primary" data-act="checklist" data-id="${g.id}" ${g.tarikh ? "" : "disabled"}>Daily checklist</button>
         <button class="btn small" data-act="edit" data-id="${g.id}">Edit</button>
         <button class="btn small ghost" data-act="roomsOf" data-id="${g.id}">Rooms</button>
-        <button class="btn small ghost" data-act="aduanOf" data-id="${g.id}">Complaints</button>
         <button class="btn small ghost" data-act="arkib" data-id="${g.id}" ${S.readOnly ? "disabled" : ""}>${g.arkib ? "Restore" : "Archive"}</button></div>
       </div>` : ""}
     </article>`;
