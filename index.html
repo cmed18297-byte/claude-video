@@ -2620,6 +2620,12 @@ function viewBilik() {
   list.sort((a, b) => (cityRank[a.bandar] ?? 3) - (cityRank[b.bandar] ?? 3) || fitRoom(a) - fitRoom(b) || (a.hotel || "").localeCompare(b.hotel || "") || (gById(a.groupId)?.kod || "").localeCompare(gById(b.groupId)?.kod || "") || String(a.slot || a.bilik || "").localeCompare(String(b.slot || b.bilik || ""), undefined, { numeric: true }));
   const unassigned = list.filter(r => !r.bilik).length;
   const nPeople = list.reduce((s, r) => s + (r.penghuni ? r.penghuni.split(/[,;]/).filter(x => x.trim()).length : 0), 0);
+  // Why this total can be higher than "Now in Makkah" on Home: rooms of groups still to arrive (or already out) are listed too.
+  const tally = { now: { n: 0, r: 0, k: new Set() }, soon: { n: 0, r: 0, k: new Set() }, out: { n: 0, r: 0, k: new Set() } };
+  list.forEach(r => { const g = gById(r.groupId); if (!g || !g.tarikh) return; const C = S.city || "MK", T = tplOf(g), d = diffDays(todayR, g.tarikh);
+    const at = d >= 0 && T[d] ? T[d].where : ""; const t = tally[at === C ? "now" : T.some((x, i) => i > d && x.where === C) ? "soon" : "out"];
+    t.n += (r.penghuni || "").split(/;/).filter(x => x.trim()).length; t.r++; t.k.add(g.kod || g.nama); });
+  const tallyTxt = tally.soon.r || tally.out.r ? [["now", "In " + cityName() + " now"], ["soon", "Not here yet"], ["out", "Already left"]].filter(([k]) => tally[k].r).map(([k, l]) => `<span>${l} <b>${tally[k].n}</b> (${tally[k].r} rooms)${k === "now" ? "" : ": " + [...tally[k].k].map(esc).join(", ")}</span>`).join("") : "";
   const cnt = s => list.filter(r => (r.status || "kosong") === s).length;
   const gOpts = sel => groupOptions(sel);
   const chev = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>';
@@ -2658,6 +2664,7 @@ function viewBilik() {
   ${cities.length > 1 ? `<div class="seg" role="group" aria-label="City" style="align-self:flex-start"><button data-act="rC" data-c="" aria-pressed="${!F.c}">All cities</button>${cities.map(c => `<button data-act="rC" data-c="${c}" aria-pressed="${F.c === c}">${c}</button>`).join("")}</div>` : ""}
   <section style="display:flex;flex-direction:column;gap:8px">
     <div class="row spread"><span style="font-weight:700">${list.length} rooms · ${nPeople} people${anyQF ? ` <span style="font-weight:500;color:var(--muted)">(filtered)</span>` : ""}</span>${anyQF ? `<button class="btn small ghost" data-act="qfClear">Clear filters</button>` : ""}</div>
+    ${tallyTxt ? `<div style="display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.84rem;color:var(--muted);margin-top:-6px">${tallyTxt}</div>` : ""}
     <div class="qfbar" role="group" aria-label="Quick filters">${qchips}</div>
     ${goneN ? `<div class="notice" style="font-size:.8rem">${goneN} room${goneN > 1 ? "s" : ""} of groups that have left ${cityName()} (archived) are hidden. <button class="btn small ghost" data-act="showRet">Show them</button></div>` : S.showReturned && !F.g ? `<div class="notice" style="font-size:.8rem">Showing rooms of archived groups too. <button class="btn small ghost" data-act="showRet">Hide them</button></div>` : ""}
   </section>
