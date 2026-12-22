@@ -2855,7 +2855,7 @@ function slotFit(g, date, s, skipP) {
   if (leaving) {
     const out = own.filter(x => x.k === "out" && x.t).map(x => x.t).sort()[0];
     if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Hari keluar Mekah" + (out ? " (check-out " + out + ")" : "") };
-    return { lv: 1, why: "Hari keluar Mekah, check-out " + out };
+    return { lv: 0, why: "Hari keluar Mekah, check-out " + out }; // never suggested (user, 22 Dec)
   }
   if (!inMk(prev)) return { lv: 0, why: own.some(x => x.k === "in" && x.t && x.t < "12:00") ? "Baru sampai, umrah pertama" + (s === "pm" ? " dan post-mortem" : "") : "Hari masuk Mekah, umrah pertama" };
   const codes = dayCodes(d); const fri = parseD(date).getUTCDay() === 5;
@@ -2871,7 +2871,7 @@ function slotFit(g, date, s, skipP) {
   const br = briefOn(g, n); if (br) return { lv: 0, why: /post-mortem/.test(br) ? "Petang ada post-mortem di Olayan" : "Petang ada taklimat di Olayan" };
   if (other) return { lv: 0, why: (other.t ? other.t + " " : "") + other.a };
   if (codes.includes("F")) return { lv: 1, why: "Yang ikut ke Taif balik sekitar 7.30 malam" };
-  const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 1, why: "Esoknya check-out sebelum Subuh" };
+  const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 0, why: "Esoknya check-out sebelum Subuh" };
   if (codes) return { lv: 2, why: "Pagi ada " + trip + ", petang kosong" };
   return { lv: 3, why: "Kosong sepanjang hari" };
 }
@@ -2917,7 +2917,7 @@ function ustazCard(g, plan) {
     else { const o = plan.find(o => o.p === p && o.take.some(x => x.g.id === g.id));
       if (o) { best = { d: o.d, s: o.s, f: o.take.find(x => x.g.id === g.id).f }; mates = o.take.map(x => x.g).filter(x => x.id !== g.id); }
       else best = [...all].filter(x => x.d + x.s !== taken).sort((a, b) => b.f.lv - a.f.lv || a.d.localeCompare(b.d))[0]; }
-    if (!best) return `<div class="usec"><h4>${P.name}</h4><div class="uwhy">Tiada masa kosong sebelum keluar Mekah.</div></div>`;
+    if (!best) return `<div class="usec"><h4>${P.name}</h4><div class="uwhy">${all.length ? `Tinggal ${hariTarikh(all[0].d)} ${SLOT_L[all[0].s].toLowerCase()} saja, sama waktu dengan program di atas. Pilih satu.` : "Tiada masa kosong sebelum keluar Mekah."}</div>${all.length ? `<div class="row"><button class="btn small" data-act="slotOpen" data-p="${p}" data-g="${g.id}" data-d="${all[0].d}" data-s="${all[0].s}" data-ids="${g.id}">Pilih ${P.name}</button></div>` : ""}</div>`;
     taken = best.d + best.s; const pax = [g, ...mates].reduce((t, x) => t + paxTotal(x, "MK"), 0); const rest = all.filter(x => x.d + x.s !== best.d + best.s);
     const at = `data-act="slotOpen" data-p="${p}" data-g="${g.id}"`;
     return `<div class="usec"><div class="row spread"><h4>${P.name}</h4>${bk ? '<span class="chip ok">Dah simpan</span>' : `<span class="chip ${best.f.lv >= 2 ? "ok" : "warn"}">${LV_L[best.f.lv]}</span>`}</div>
