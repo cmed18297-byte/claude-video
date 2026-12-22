@@ -978,10 +978,11 @@ const TPL_M16A = [
   { day: 2, where: "MD", items: RAUDHAH_1420 },
   { day: 3, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
   M16_TO_MK,
-  { day: 5, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus" } ] },
-  { day: 6, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah)", tr: "Bus" } ] },
-  { day: 7, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", tr: "Bus" } ] },
-  { day: 8, where: "MK", items: [ { t: "07:00", a: "Free time / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] },
+  // 21-24 Dec per "Aktiviti harian MH 16 Dec (A-B)", 22 Dec: same programme as group B
+  { day: 5, where: "MK", items: [ { t: "", a: "Free time / umrah debrief", tr: "—" } ] },
+  { day: 6, where: "MK", items: [ { t: "07:00", a: "Makkah ziarah + umrah from Ji'ranah", d: MECCA_ZIARAH, tr: "Bus" } ] },
+  { day: 7, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Hudaibiah)", tr: "Bus" } ] },
+  { day: 8, where: "MK", items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem) / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] },
   { day: 9, where: "AIR", items: [
     { t: "14:00", a: "Check out of Makkah hotel, leave for Jeddah (90 km)", tr: "Bus", k: "out" },
     { t: "19:10", a: "At King Abdulaziz Airport, Jeddah: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
@@ -1522,11 +1523,14 @@ const PROG = {
   muzium: { name: "Muzium Wahyu", slots: { pm: ["16:30", "21:00"] } },
   kakiah: { name: "Kakiah", slots: { am: ["08:00", "10:00"], pm: ["16:30", "19:00"] } },
 };
+/* Briefings at Olayan (Level M) from the "Aktiviti harian" sheets: g.brief = [{ k: post|madinah|pulang, d, t }]. */
+const BRIEF_L = { post: "Umrah post-mortem at Olayan (Level M)", madinah: "Briefing at Olayan (Level M): trip to Madinah", pulang: "Briefing at Olayan (Level M): flight home" };
 function tplOf(g) {
-  const days = tplBase(g); const ex = g && g.tarikh && Array.isArray(g.extra) ? g.extra.filter(e => PROG[e.p] && PROG[e.p].slots[e.s]) : [];
-  if (!ex.length) return days;
-  return days.map((d, n) => { const mine = ex.filter(e => diffDays(e.d, g.tarikh) === n); if (!mine.length) return d;
-    return { ...d, lbl: dayLabel(d), items: [...d.items, ...mine.map(e => { const [a, b] = PROG[e.p].slots[e.s]; return { t: a, a: PROG[e.p].name, d: `${a} to ${b}. Extra programme.`, tr: "Bus", x: 1 }; })] }; });
+  const days = tplBase(g); if (!g || !g.tarikh) return days;
+  const ex = (Array.isArray(g.extra) ? g.extra : []).filter(e => PROG[e.p] && PROG[e.p].slots[e.s]), br = (Array.isArray(g.brief) ? g.brief : []).filter(e => BRIEF_L[e.k]);
+  if (!ex.length && !br.length) return days;
+  return days.map((d, n) => { const on = e => diffDays(e.d, g.tarikh) === n; const mine = ex.filter(on), bs = br.filter(on); if (!mine.length && !bs.length) return d;
+    return { ...d, lbl: dayLabel(d), items: [...d.items, ...bs.map(e => ({ t: e.t, a: BRIEF_L[e.k], ...(e.k === "post" ? {} : { d: "A family may send one representative." }), tr: "Walk", x: 1, b: e.k })), ...mine.map(e => { const [a, b] = PROG[e.p].slots[e.s]; return { t: a, a: PROG[e.p].name, d: `${a} to ${b}. Extra programme.`, tr: "Bus", x: 1 }; })] }; });
 }
 function tplBase(g) {
   if (g && Array.isArray(g.jadual) && g.jadual.length) return g.jadual;
@@ -2254,7 +2258,7 @@ TANEEM
 
 # InsyaAllah jemaah boleh terus berkumpul di hadapan Hotel Olayan Ajyad *OLA*
 
-Masa berkumpul : {masa}⏰
+Masa berkumpul : {masa_kumpul}⏰
 
 *LOKASI ZIARAH *
 
@@ -2329,6 +2333,8 @@ function fillDraft(dr, g, date, it, where) {
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
 /* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
+// Put the sheet's own briefing time into a post-mortem / briefing message.
+function briefTime(text, b) { if (!b) return text; const night = b.t >= "19:00"; return text.replace(/^Masa : .*$/m, `Masa : ${masaMy(b.t)} (selepas ${night ? "isyak" : "asar"})`).replace("Petang ni", night ? "Malam ni" : "Petang ni"); }
 // First umrah done at night (check-in at noon or later, or no check-in time given): the post-mortem is the next day after Asar.
 function nightUmrah(d) { return !d.items.some(i => i.k === "in" && ((i.t && i.t < "12:00") || /Joins the group/i.test(i.a))); }
 function messagesFor(date, mode = "tomorrow") {
@@ -2352,9 +2358,10 @@ function messagesFor(date, mode = "tomorrow") {
         const firstUmrah = x => x && x.items.some(it => /First umrah/i.test(it.a));
         const lateArrival = nightUmrah;
         const today = firstUmrah(d) && !lateArrival(d), nextDay = n > 0 && firstUmrah(T[n - 1]) && lateArrival(T[n - 1]);
-        if (d.where === "MK" && (today || nextDay)) {
-          const text = fillDraft(dr, g, date, { t: "16:00" }, d.where).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
-          out.push({ g, n, it: { t: "16:00", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
+        const bp = Array.isArray(g.brief) ? d.items.find(it => it.b === "post") : null;
+        if (Array.isArray(g.brief) ? bp : d.where === "MK" && (today || nextDay)) {
+          const text = briefTime(fillDraft(dr, g, date, { t: "16:00" }, d.where), bp).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
+          out.push({ g, n, it: { t: bp ? bp.t : "16:00", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text });
         }
       }
       // depart-madinah: the day the group leaves Makkah for Madinah by bus and/or Haramain train
@@ -2373,11 +2380,13 @@ function messagesFor(date, mode = "tomorrow") {
       }
       if (dr.trigger === "before-madinah") {
         const nx = tplOf(g)[n + 1];
-        if (d.where === "MK" && nx && nx.where === "MD" && nx.items.some(it => /Madinah/i.test(it.a) && (it.k === "out" || it.k === "move" || it.k === "train")))
-          out.push({ g, n, it: { t: "16:45", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: fillDraft(dr, g, date, { t: "16:45" }, d.where) });
+        const bm = Array.isArray(g.brief) ? d.items.find(it => it.b === "madinah") : null;
+        if (Array.isArray(g.brief) ? bm : d.where === "MK" && nx && nx.where === "MD" && nx.items.some(it => /Madinah/i.test(it.a) && (it.k === "out" || it.k === "move" || it.k === "train")))
+          out.push({ g, n, it: { t: bm ? bm.t : "16:45", a: dr.name }, dr, date, sentKey: "m:" + dr.key + ":d" + n, text: briefTime(fillDraft(dr, g, date, { t: "16:45" }, d.where), bm) });
       }
     });
     d.items.forEach(it => {
+      if (it.b) return; // briefings have their own drafts above
       const dr = pool.find(x => new RegExp(x.match, "i").test(it.a));
       if (dr) out.push({ g, n, it, dr, date, sentKey: mode === "same" ? "m:" + dr.key + ":d" + n : "d" + n, text: fillDraft(dr, g, date, it, d.where) });
       else if (mode === "tomorrow" && it.t && !/Free time|First umrah/i.test(it.a) && !drafts().some(x => x.match && new RegExp(x.match, "i").test(it.a))) missing.push({ g, it });
@@ -2835,15 +2844,22 @@ function dayCodes(d) { const a = d.items.filter(x => !x.x).map(x => x.a).join(" 
 /* Briefings at Olayan: the umrah post-mortem (same afternoon if checked in before noon, else the next day) and the
    briefing before leaving Makkah (g.taklimat = date if the team set another day, else the eve of leaving). */
 function briefOn(g, n) {
-  const T = tplOf(g); const first = x => x && x.items.some(i => /First umrah/i.test(i.a));
-  const late = nightUmrah;
-  if (T[n].where === "MK" && ((first(T[n]) && !late(T[n])) || (n > 0 && first(T[n - 1]) && late(T[n - 1])))) return "Umrah post-mortem at Olayan";
+  const T = tplOf(g);
+  if (Array.isArray(g.brief)) return T[n].items.filter(i => i.b).map(i => ({ k: i.b, t: i.t, sure: true }));
+  const first = x => x && x.items.some(i => /First umrah/i.test(i.a)); const late = nightUmrah;
+  if (T[n].where === "MK" && ((first(T[n]) && !late(T[n])) || (n > 0 && first(T[n - 1]) && late(T[n - 1])))) return [{ k: "post", t: "16:10" }];
   const date = addDays(g.tarikh, n);
-  if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return "Briefing at Olayan before leaving Makkah";
-  return "";
+  if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return [{ k: "taklimat", t: "16:10" }];
+  return [];
 }
+const briefName = b => b.k === "post" ? "Post-mortem" : "Taklimat";
 /* How well a slot suits a group: 3 free, 2 fine (morning trip is over by then), 1 tight, 0 clash, -1 not in Makkah. */
-function slotFit(g, date, s, skipP) {
+function slotFit(g, date, s, p) {
+  if (!p) { // no programme given (board): clash when booked, else the programme that fits best
+    const bk = (g.extra || []).find(e => e.d === date && e.s === s && PROG[e.p]); if (bk) return { lv: 0, why: "Dah ada program: " + PROG[bk.p].name };
+    return Object.keys(PROG).filter(k => PROG[k].slots[s]).map(k => slotFit(g, date, s, k)).sort((a, b) => b.lv - a.lv)[0];
+  }
+  const skipP = p, win = PROG[p].slots[s];
   const n = groupDay(g, date); if (n === null) return { lv: -1, why: diffDays(date, g.tarikh) < 0 ? "Belum sampai" : "Trip dah tamat" };
   const T = tplOf(g), d = T[n], prev = T[n - 1]; const inMk = x => x && (x.where === "MK" || x.where === "TF");
   const leaving = inMk(prev) && !inMk(d);
@@ -2852,6 +2868,10 @@ function slotFit(g, date, s, skipP) {
   const booked = (g.extra || []).find(e => e.d === date && e.s === s && e.p !== skipP);
   if (booked) return { lv: 0, why: "Dah ada program: " + PROG[booked.p].name };
   const own = d.items.filter(x => !x.x);
+  // A briefing clashes when it starts before the group can be back (30 min) or is still on (1 hour) when it should leave.
+  const mins = t => +t.slice(0, 2) * 60 + +t.slice(3); const brs = briefOn(g, n);
+  const clash = brs.find(b => mins(b.t) < mins(win[1]) + 30 && mins(b.t) + 60 > mins(win[0]));
+  const note = brs.filter(b => b !== clash && b.sure && (s === "am" ? b.t < "12:00" : b.t >= "12:00")).map(b => `, ${briefName(b).toLowerCase()} ${masaMy(b.t)}`).join("");
   if (leaving) {
     const out = own.filter(x => x.k === "out" && x.t).map(x => x.t).sort()[0];
     if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Hari keluar Mekah" + (out ? " (check-out " + out + ")" : "") };
@@ -2865,15 +2885,16 @@ function slotFit(g, date, s, skipP) {
     if (codes && !(codes === "F" && own.some(x => /Free time/i.test(x.a)))) return { lv: 0, why: "Pagi ada " + trip };
     if (codes) return { lv: 1, why: "Kosong, kecuali yang ikut ke Taif" };
     if (other) return { lv: 0, why: other.a };
+    if (clash) return { lv: 0, why: briefName(clash) + " di Olayan " + masaMy(clash.t) };
     if (fri) return { lv: 1, why: "Kosong, tapi hari Jumaat: kena balik awal" };
     return { lv: 3, why: "Pagi kosong" };
   }
-  const br = briefOn(g, n); if (br) return { lv: 0, why: /post-mortem/.test(br) ? "Petang ada post-mortem di Olayan" : "Petang ada taklimat di Olayan" };
+  if (clash) return { lv: 0, why: briefName(clash) + " di Olayan " + (clash.sure ? masaMy(clash.t) : "petang") };
   if (other) return { lv: 0, why: (other.t ? other.t + " " : "") + other.a };
   if (codes.includes("F")) return { lv: 1, why: "Yang ikut ke Taif balik sekitar 7.30 malam" };
   const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 0, why: "Esoknya check-out sebelum Subuh" };
-  if (codes) return { lv: 2, why: "Pagi ada " + trip + ", petang kosong" };
-  return { lv: 3, why: "Kosong sepanjang hari" };
+  if (codes) return { lv: 2, why: "Pagi ada " + trip + ", petang kosong" + note };
+  return { lv: 3, why: (brs.length ? "Petang kosong" : "Kosong sepanjang hari") + note };
 }
 const SLOT_L = { am: "Pagi", pm: "Petang" }, LV_L = { 3: "Kosong", 2: "Sesuai", 1: "Ketat", 0: "Tak boleh", "-1": "Tiada" };
 const isPrivate = g => /^(FIT|VIP)/i.test(g.kod || "");
@@ -2888,7 +2909,7 @@ function suggestPlan() {
   Object.entries(PROG).forEach(([p, P]) => {
     let todo = gs.filter(g => !(g.extra || []).some(e => e.p === p));
     const opts = {}; const all = [];
-    for (let i = 0; i < 45; i++) { const d = addDays(today, i); Object.keys(P.slots).forEach(s => { if (slotPast(d, s)) return; const c = todo.map(g => ({ g, f: slotFit(g, d, s), pax: paxTotal(g, "MK") })).filter(x => x.f.lv > 0); if (c.length) { all.push({ d, s, c }); c.forEach(x => { opts[x.g.id] = (opts[x.g.id] || 0) + 1; }); } }); }
+    for (let i = 0; i < 45; i++) { const d = addDays(today, i); Object.keys(P.slots).forEach(s => { if (slotPast(d, s)) return; const c = todo.map(g => ({ g, f: slotFit(g, d, s, p), pax: paxTotal(g, "MK") })).filter(x => x.f.lv > 0); if (c.length) { all.push({ d, s, c }); c.forEach(x => { opts[x.g.id] = (opts[x.g.id] || 0) + 1; }); } }); }
     left.push(...todo.filter(g => !opts[g.id]).map(g => ({ p, g })));
     todo = todo.filter(g => opts[g.id]);
     while (todo.length) {
@@ -2938,9 +2959,10 @@ function joinSets() {
     return r.sort((a, b) => b.pax - a.pax); };
   for (let i = 0; i < 45; i++) { const d = addDays(today, i); ["am", "pm"].forEach(s => { if (slotPast(d, s)) return;
     const progs = Object.keys(PROG).filter(p => PROG[p].slots[s]);
-    const c = gs.map(g => ({ g, f: slotFit(g, d, s), pax: paxTotal(g, "MK") })).filter(x => x.f.lv > 0 && progs.some(p => !has(x.g, p)));
-    const ok = c.filter(x => x.f.lv >= 2), tight = c.filter(x => x.f.lv === 1);
-    const list = [...sets(ok).slice(0, 4), ...sets(tight).slice(0, 2).map(x => ({ ...x, tight: true }))].map(x => ({ ...x, progs: progs.filter(p => x.t.every(y => !has(y.g, p))) })).filter(x => x.progs.length);
+    const m = new Map(); progs.forEach(p => { const c = gs.filter(g => !has(g, p)).map(g => ({ g, f: slotFit(g, d, s, p), pax: paxTotal(g, "MK") }));
+      const add = (x, tight) => { const k = x.t.map(y => y.g.id).join(); if (m.has(k)) m.get(k).progs.push(p); else m.set(k, { ...x, tight, progs: [p] }); };
+      sets(c.filter(x => x.f.lv >= 2)).slice(0, 4).forEach(x => add(x, false)); sets(c.filter(x => x.f.lv === 1)).slice(0, 2).forEach(x => add(x, true)); });
+    const list = [...m.values()].sort((a, b) => a.tight - b.tight || b.pax - a.pax);
     if (list.length) out.push({ d, s, list }); }); }
   return out;
 }
@@ -2963,7 +2985,7 @@ function boardCell(g, date) {
   else if (w === "AIR" || w === "KL") { c = "air"; t = from || "Flight"; }
   else t = w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "";
   if (!t && sm) { t = sm; sm = ""; }
-  const br = w === "MK" && briefOn(g, n); if (br) sm = (sm ? sm + ", " : "") + (/post-mortem/.test(br) ? "Post-mortem at Olayan" : "Briefing at Olayan");
+  if (w === "MK") briefOn(g, n).forEach(b => { sm = (sm ? sm + ", " : "") + (b.k === "post" ? "Post-mortem" : "Briefing") + (b.sure ? " " + masaMy(b.t) : " at Olayan"); });
   const ex = (g.extra || []).filter(e => e.d === date && PROG[e.p]).map(e => `<span class="xb">${PROG[e.p].name}</span>`).join("");
   const open = am.lv >= 0 || pm.lv >= 0; const L = `${g.kod} ${fmtShort(date)}: pagi: ${am.why}; petang: ${pm.why}`;
   const inner = `<span>${t}</span>${sm ? `<small>${sm}</small>` : ""}${ex}${open ? `<span class="pips"><i class="l${am.lv}"></i><i class="l${pm.lv}"></i></span>` : ""}`;
@@ -3634,7 +3656,7 @@ document.addEventListener("submit", async e => {
     const id = e.target.dataset.id || newId("g");
     fd.pax = fd.pax ? +fd.pax : "";
     const prev = e.target.dataset.id && gById(e.target.dataset.id); if (prev && prev.arkib) fd.arkib = true; if (prev && Array.isArray(prev.jadual) && prev.pakej === fd.pakej) fd.jadual = prev.jadual;
-    if (prev && prev.extra) fd.extra = prev.extra; if (prev && prev.taklimat) fd.taklimat = prev.taklimat;
+    if (prev && prev.extra) fd.extra = prev.extra; if (prev && prev.taklimat) fd.taklimat = prev.taklimat; if (prev && prev.brief) fd.brief = prev.brief;
     await putDoc("groups", id, fd);
     S.editing = null; S.showGroupForm = false; S.skipPreserve = true; render(); toast(e.target.dataset.id ? "Group updated" : "Group added");
   }
