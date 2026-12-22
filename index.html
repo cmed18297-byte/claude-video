@@ -2873,7 +2873,7 @@ function viewJadual() {
 }
 
 /* ---------- Planner ---------- */
-const CODE_L = { Z: "Ziarah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" };
+const CODE_L = { Z: "Jaaranah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" };
 /* Paper-schedule letters: Z = Makkah ziarah (Ji'ranah), H = Hudaibiah, T = Tan'eem, F = Taif. */
 function dayCodes(d) { const a = d.items.filter(x => !x.x).map(x => x.a).join(" | "); return [/Makkah ziarah|Ji.ranah/i.test(a) && "Z", /Hudaibi/i.test(a) && "H", /Tan.eem/i.test(a) && "T", /Taif (trip|ziarah)/i.test(a) && "F"].filter(Boolean).join("/"); }
 /* Briefings at Olayan: the umrah post-mortem (same afternoon if checked in before noon, else the next day) and the
@@ -2914,7 +2914,7 @@ function slotFit(g, date, s, p) {
   }
   if (!inMk(prev)) return { lv: 0, why: own.some(x => x.k === "in" && x.t && x.t < "12:00") ? "Baru sampai, umrah pertama" + (s === "pm" ? " dan post-mortem" : "") : "Hari masuk Mekah, umrah pertama" };
   const codes = dayCodes(d); const fri = parseD(date).getUTCDay() === 5;
-  const L = { Z: "Ziarah Mekah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" }; const trip = codes.split("/").filter(Boolean).map(c => L[c]).join(" / ");
+  const L = { Z: "Jaaranah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" }; const trip = codes.split("/").filter(Boolean).map(c => L[c]).join(" / ");
   const other = own.find(x => { if (/Free time/i.test(x.a)) return false; if (!x.t) return s === "pm" && /^Afternoon/i.test(x.a); return s === "am" ? x.t < "10:00" && x.t >= "05:00" : x.t >= "15:00" && x.t < "21:00"; });
   if (s === "am") {
     if (codes && !(codes === "F" && own.some(x => /Free time/i.test(x.a)))) return { lv: 0, why: "Pagi ada " + trip };
@@ -3043,7 +3043,7 @@ function viewPapan() {
     const { out } = suggestPlan(); live.sort((a, b) => leaveMk(a).localeCompare(leaveMk(b)) || byCode(a, b)); const gs = live.filter(g => !isPrivate(g)), pv = live.filter(isPrivate);
     const cards = l => `<div class="plans" style="align-items:start">${l.map(g => ustazCard(g, out)).join("")}</div>`;
     return head + `<div><h2 style="font-size:1.05rem">Cadangan ikut ustaz</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Yang keluar Mekah paling awal di atas. Tekan nama untuk pilih atau tukar tarikh.</div></div>
-      <div class="pkey">${[[3, "Kosong"], [2, "Sesuai, pagi ada ziarah"], [1, "Busy, tapi masih boleh"]].map(([n, l]) => `<span><i class="lvd l${n}"></i>${l}</span>`).join("")}</div>
+      <div class="pkey">${[[3, "Kosong"], [2, "Sesuai, pagi ada aktiviti"], [1, "Busy, tapi masih boleh"]].map(([n, l]) => `<span><i class="lvd l${n}"></i>${l}</span>`).join("")}</div>
       ${planTools(gs.map(g => "u:" + g.id))}${gs.length ? cards(gs) : ""}
       ${pv.length ? `<article class="plan ucard">${planHead("pv", `FIT dan VIP (${pv.length})`, S.openP.pv ? "" : pv.map(g => esc(g.kod)).join(", "), "")}</article>${S.openP.pv ? cards(pv) : ""}` : ""}`;
   }
