@@ -45,7 +45,7 @@ button.pc2 { cursor: pointer; } button.pc2:focus-visible, .pb .dt button:focus-v
 .plan h3 { font-size: 1rem; margin: 0; } .plan .sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
 .pgl { display: flex; flex-direction: column; gap: 7px; } .pgl > div { display: grid; grid-template-columns: 10px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .8rem; } .pgl em { font-style: normal; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
 .slotrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-.slotrow input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; } .slotrow.off { opacity: .72; } .slotrow .why { font-size: .77rem; color: var(--muted); margin-top: 3px; }
+.slotrow input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; } .slotrow.off { opacity: .72; } .slotrow .pet { font-size: .8rem; font-weight: 600; margin-top: 4px; } .pgl .pet { display: block; color: var(--fg); font-weight: 600; } .slotrow .why { font-size: .77rem; color: var(--muted); margin-top: 3px; }
 .slotfoot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); margin-bottom: -18px; background: var(--bg); border-radius: 0 0 20px 20px; padding: 10px 0 18px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -2907,7 +2907,7 @@ const hariTarikh = d => HARI_MY[parseD(d).getUTCDay()] + ", " + fmtShort(d);
 function planCard(o, booked) {
   const [a, b] = PROG[o.p].slots[o.s];
   return `<article class="plan"><div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><div><h3>${PROG[o.p].name}</h3><div class="sub">${hariTarikh(o.d)} · ${masaMy(a)} - ${masaMy(b)}</div></div>${booked ? '<span class="chip ok">Dah simpan</span>' : ""}</div>
-    <div class="pgl">${o.take.map(x => `<div><i class="lvd l${x.f.lv}" title="${LV_L[x.f.lv]}"></i><span class="chip grp">${esc(x.g.kod || "")}</span><em>${esc(x.f.why)}</em><b>${x.pax}</b></div>`).join("")}</div>
+    <div class="pgl">${o.take.map(x => `<div><i class="lvd l${x.f.lv}" title="${LV_L[x.f.lv]}"></i><span class="chip grp">${esc(x.g.kod || "")}</span><em>${ketuaShort(x.g) ? `<span class="pet">${esc(ketuaShort(x.g))}</span>` : ""}${esc(x.f.why)}</em><b>${x.pax}</b></div>`).join("")}</div>
     <div class="row spread" style="margin-top:auto"><b style="font-size:.84rem">${o.pax} orang · ${buses(o.pax)} bas</b><button class="btn small ${booked ? "" : "primary"}" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${o.p}" data-ids="${booked ? "" : o.take.map(x => x.g.id).join(",")}">${booked ? "Tukar" : "Pilih slot ini"}</button></div></article>`;
 }
 function boardCell(g, date) {
@@ -2961,7 +2961,7 @@ function slotSheet(sh) {
   const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</div>`;
   const tm = k => P.slots[k].map(masaMy).join(" - ");
   const row = x => { const dup = (x.g.extra || []).find(e => e.p === sh.p && !(e.d === sh.d && e.s === s));
-    return `<label class="slotrow ${x.f.lv === 0 ? "off" : ""}"><input type="checkbox" data-slotpick="${x.g.id}" ${sh.pick[x.g.id] ? "checked" : ""} ${S.readOnly || past ? "disabled" : ""}><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(x.g.kod || "")}</span><b style="font-size:.84rem">${x.pax} orang</b></div><div class="why">${esc(x.f.why)}${dup ? `. ${P.name} dah ada pada ${fmtShort(dup.d)}; kalau simpan, ia pindah ke sini` : ""}</div></div><span class="chip ${x.f.lv >= 2 ? "ok" : x.f.lv === 1 ? "warn" : ""}">${LV_L[x.f.lv]}</span></label>`; };
+    return `<label class="slotrow ${x.f.lv === 0 ? "off" : ""}"><input type="checkbox" data-slotpick="${x.g.id}" ${sh.pick[x.g.id] ? "checked" : ""} ${S.readOnly || past ? "disabled" : ""}><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(x.g.kod || "")}</span><b style="font-size:.84rem">${x.pax} orang</b></div>${ketuaShort(x.g) ? `<div class="pet">Petugas: ${esc(ketuaShort(x.g))}</div>` : ""}<div class="why">${esc(x.f.why)}${dup ? `. ${P.name} dah ada pada ${fmtShort(dup.d)}; kalau simpan, ia pindah ke sini` : ""}</div></div><span class="chip ${x.f.lv >= 2 ? "ok" : x.f.lv === 1 ? "warn" : ""}">${LV_L[x.f.lv]}</span></label>`; };
   const h = t => `<h3 style="font-size:.92rem;margin:4px 0 -4px">${t}</h3>`; const me = sh.g && no.find(x => x.g.id === sh.g);
   return `<div class="sheet-head"><div><h2>Tambah ziarah: ${hariTarikh(sh.d)}</h2><div style="font-size:.82rem;color:var(--muted);margin-top:3px">Pilih program, tanda group yang ikut, kemudian tekan Simpan.</div></div><button class="btn small ghost" data-act="closeSheet">Tutup</button></div>
     ${h("1. Program")}<div class="row">${seg("slotP", Object.entries(PROG).map(([k, v]) => [k, v.name]), sh.p)}${Object.keys(P.slots).length > 1 ? seg("slotS", Object.keys(P.slots).map(k => [k, SLOT_L[k]]), s) : ""}</div><div style="font-size:.82rem;color:var(--muted);margin-top:-6px">${tm(s)}</div>
@@ -2976,7 +2976,7 @@ function openSlot(d, s, p, ids, gid) {
   p = p || "muzium"; if (!PROG[p].slots[s]) p = "kakiah";
   const pick = {}; S.groups.forEach(g => { if ((g.extra || []).some(e => e.p === p && e.d === d && e.s === s)) pick[g.id] = true; }); (ids || []).forEach(i => { pick[i] = true; });
   // Opened from a group's own cell: tick that group when the slot suits it and it has no booking for this programme yet.
-  const tapped = gid && gById(gid); if (tapped && !(tapped.extra || []).some(e => e.p === p) && slotFit(tapped, d, s, p).lv > 0) pick[gid] = true;
+  const tapped = gid && gById(gid); if (tapped && !slotPast(d, s) && !(tapped.extra || []).some(e => e.p === p) && slotFit(tapped, d, s, p).lv > 0) pick[gid] = true;
   S.sheet = { type: "slot", d, s, p, pick, g: gid }; renderSheet();
 }
 function saveSlot() {
