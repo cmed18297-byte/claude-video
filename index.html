@@ -43,7 +43,12 @@ button.pc2 { cursor: pointer; } button.pc2:focus-visible, .pb .dt button:focus-v
 .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
 .plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .plan h3 { font-size: 1rem; margin: 0; } .plan .sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
-.ucard { padding: 16px; gap: 14px; } .usec { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; } .usec h4 { margin: 0; font-size: .84rem; color: var(--muted); font-weight: 700; }
+.ucard { padding: 0 16px; gap: 0; } .ucard .usec:last-child { padding-bottom: 16px; } .ucard .usec + .usec { margin-top: 14px; }
+.uhead { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; width: calc(100% + 32px); margin: 0 -16px; padding: 14px 16px; border-radius: var(--r); }
+.uhead:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; } .uhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
+.uhead .unm { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; } .uhead .umeta { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); }
+.usum { grid-column: 1 / -1; display: grid; gap: 6px; margin-top: 6px; } .usum > span { display: grid; grid-template-columns: 10px 96px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: .86rem; } .usum.js > span { grid-template-columns: 10px minmax(0, 1fr) auto; }
+.usum .k { color: var(--muted); } .usum b { font-weight: 700; } .usum em { font-style: normal; color: var(--muted); } .usum .lvd { align-self: center; } .usec { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; } .usec h4 { margin: 0; font-size: .84rem; color: var(--muted); font-weight: 700; }
 .ubest { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .ubest b { display: block; font-size: 1.05rem; } .ubest span { font-size: .84rem; } .uwhy { font-size: .79rem; color: var(--muted); overflow-wrap: anywhere; } .uwhy b { color: var(--fg); }
 .jlist { display: flex; flex-direction: column; gap: 6px; } .jlist > div { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; } .jlist em { display: block; font-style: normal; color: var(--muted); font-size: .77rem; }
 .ualt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .77rem; color: var(--muted); margin-top: 2px; } .ualt button { font: 600 .77rem var(--f-body); color: var(--fg); background: var(--sunk); border: 0; border-radius: 9px; padding: 6px 10px; min-height: 34px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -1593,7 +1598,7 @@ const IC = {
 /* ---------- state ---------- */
 const S = {
   view: "home", date: "", groups: [], rooms: [], progress: {}, aduan: [], aduanFilter: { st: "buka", g: "", k: "" }, aduanPrefill: null, noteOpen: null,
-  hariMode: "group", groupFilter: "aktif", openG: {}, openR: {}, openIt: {}, openDay: {}, itFilter: "aktif", board: {}, openTr: {}, trFilter: "up", editDay: null, editDraft: null, showGroupForm: false, clGroup: null, copyOpen: null, tpl: "MH-MK", pop: null, lastView: null, jemaah: {}, sheet: null, sq: "",
+  hariMode: "group", groupFilter: "aktif", openG: {}, openP: {}, openR: {}, openIt: {}, openDay: {}, itFilter: "aktif", board: {}, openTr: {}, trFilter: "up", editDay: null, editDraft: null, showGroupForm: false, clGroup: null, copyOpen: null, tpl: "MH-MK", pop: null, lastView: null, jemaah: {}, sheet: null, sq: "",
   mode: "loading", readOnly: false, editing: null, roomFilter: { g: "", h: "", q: "", c: "", m: "", f: "", s: "", n: "" }, showImport: false, showRoomForm: false,
 };
 let db = null; let assetsNs = null;
@@ -2930,16 +2935,20 @@ function slotOptions(g, p) {
   const out = []; const end = leaveMk(g); for (let d = todayStr(); d <= end; d = addDays(d, 1)) Object.keys(PROG[p].slots).forEach(s => { if (slotPast(d, s)) return; const f = slotFit(g, d, s, p); if (f.lv > 0) out.push({ d, s, f }); });
   return out;
 }
+/* Planner cards start closed: the header button already carries the answer (best date per programme, or the sets). */
+function planHead(key, title, meta, sum) { return `<button class="uhead" data-act="pToggle" data-id="${key}" aria-expanded="${!!S.openP[key]}"><span class="unm">${title}</span><span class="rchev">${CHEV}</span>${meta ? `<span class="umeta">${meta}</span>` : ""}${sum}</button>`; }
+function planTools(keys) { const all = keys.every(k => S.openP[k]); return keys.length > 1 ? `<div class="gtools"><button class="btn small ghost" data-act="pAll" data-v="${all ? "0" : "1"}" data-ids="${keys.join(",")}">${all ? "Tutup semua" : "Buka semua"}</button></div>` : ""; }
 function ustazCard(g, plan) {
-  const pet = ketuaShort(g); let taken = "";
+  const pet = ketuaShort(g), key = "u:" + g.id, open = !!S.openP[key]; const rows = []; let taken = "";
   const sec = p => {
     const P = PROG[p]; const bk = (g.extra || []).find(e => e.p === p && P.slots[e.s]); const all = slotOptions(g, p); let best, mates = [];
     if (bk) { best = { d: bk.d, s: bk.s, f: slotFit(g, bk.d, bk.s, p) }; mates = S.groups.filter(x => x.id !== g.id && (x.extra || []).some(e => e.p === p && e.d === bk.d && e.s === bk.s)); }
     else { const o = plan.find(o => o.p === p && o.take.some(x => x.g.id === g.id));
       if (o) { best = { d: o.d, s: o.s, f: o.take.find(x => x.g.id === g.id).f }; mates = o.take.map(x => x.g).filter(x => x.id !== g.id); }
       else best = [...all].filter(x => x.d + x.s !== taken).sort((a, b) => b.f.lv - a.f.lv || a.d.localeCompare(b.d))[0]; }
-    if (!best) return `<div class="usec"><h4>${P.name}</h4><div class="uwhy">${all.length ? `Tinggal ${hariTarikh(all[0].d)} ${SLOT_L[all[0].s].toLowerCase()} saja, sama waktu dengan program di atas. Pilih satu.` : "Tiada masa kosong sebelum keluar Mekah."}</div>${all.length ? `<div class="row"><button class="btn small" data-act="slotOpen" data-p="${p}" data-g="${g.id}" data-d="${all[0].d}" data-s="${all[0].s}" data-ids="${g.id}">Pilih ${P.name}</button></div>` : ""}</div>`;
+    if (!best) { rows.push(`<span><i class="lvd l${all.length ? all[0].f.lv : 0}"></i><span class="k">${P.name}</span><span>${all.length ? "Sama waktu, pilih satu" : "Tiada masa kosong"}</span></span>`); return `<div class="usec"><h4>${P.name}</h4><div class="uwhy">${all.length ? `Tinggal ${hariTarikh(all[0].d)} ${SLOT_L[all[0].s].toLowerCase()} saja, sama waktu dengan program di atas. Pilih satu.` : "Tiada masa kosong sebelum keluar Mekah."}</div>${all.length ? `<div class="row"><button class="btn small" data-act="slotOpen" data-p="${p}" data-g="${g.id}" data-d="${all[0].d}" data-s="${all[0].s}" data-ids="${g.id}">Pilih ${P.name}</button></div>` : ""}</div>`; }
     taken = best.d + best.s; const pax = [g, ...mates].reduce((t, x) => t + paxTotal(x, "MK"), 0); const rest = all.filter(x => x.d + x.s !== best.d + best.s);
+    rows.push(`<span><i class="lvd l${bk ? 3 : best.f.lv}"></i><span class="k">${P.name}</span><span><b>${HARI_MY[parseD(best.d).getUTCDay()]} ${parseD(best.d).getUTCDate()} ${SLOT_L[best.s].toLowerCase()}</b>${bk ? " <em>dah simpan</em>" : ""}${mates.length ? ` <em>+ ${mates.map(x => esc(x.kod)).join(", ")}</em>` : ""}</span></span>`);
     const at = `data-act="slotOpen" data-p="${p}" data-g="${g.id}"`;
     return `<div class="usec"><div class="row spread"><h4>${P.name}</h4>${bk ? '<span class="chip ok">Dah simpan</span>' : `<span class="chip ${best.f.lv >= 2 ? "ok" : "warn"}">${LV_L[best.f.lv]}</span>`}</div>
       <div class="ubest"><div style="min-width:0"><b>${hariTarikh(best.d)}</b><span>${P.slots[best.s].map(masaMy).join(" - ")}</span></div><button class="btn small ${bk ? "" : "primary"}" ${at} data-d="${best.d}" data-s="${best.s}" data-ids="${bk ? "" : [g, ...mates].map(x => x.id).join(",")}">${bk ? "Tukar" : "Pilih"}</button></div>
@@ -2947,7 +2956,7 @@ function ustazCard(g, plan) {
       ${mates.length ? `<div class="uwhy">${bk ? "Bersama" : "Boleh gabung dengan"} ${mates.map(x => `<b>${esc(x.kod)}</b>${ketuaShort(x) ? " (" + esc(ketuaShort(x)) + ")" : ""}`).join(", ")}: ${pax} orang, ${buses(pax)} bas</div>` : ""}
       ${!bk && rest.length ? `<div class="ualt"><span>Tarikh lain:</span>${rest.map(x => `<button ${at} data-d="${x.d}" data-s="${x.s}" data-ids="${g.id}" title="${esc(LV_L[x.f.lv] + ": " + x.f.why)}"><i class="lvd l${x.f.lv}"></i>${HARI_MY[parseD(x.d).getUTCDay()]} ${parseD(x.d).getUTCDate()}${Object.keys(P.slots).length > 1 ? " " + SLOT_L[x.s].toLowerCase() : ""}</button>`).join("")}</div>` : ""}</div>`; };
   const body = Object.keys(PROG).map(sec).join("");
-  return `<article class="plan ucard"><div><h3>${esc(pet || gName(g))}</h3><div class="row" style="gap:6px;margin-top:6px"><span class="chip grp">${esc(g.kod || "")}</span><span class="sub" style="margin:0">${paxTotal(g, "MK")} orang · keluar Mekah ${hariTarikh(leaveMk(g))}</span></div></div>${body}</article>`;
+  return `<article class="plan ucard">${planHead(key, esc(pet || gName(g)), `${pet ? `<span class="chip grp">${esc(g.kod || "")}</span> ` : ""}${paxTotal(g, "MK")} orang · keluar Mekah ${fmtShort(leaveMk(g))}`, open ? "" : `<span class="usum">${rows.join("")}</span>`)}${open ? body : ""}</article>`;
 }
 /* Groups that are free at the same time, per date and slot, as sets of two or more that fit the bus limit. Only sets
    that no other free group could still join are kept, fullest first; tight groups are only paired with each other. */
@@ -2967,11 +2976,13 @@ function joinSets() {
   return out;
 }
 function joinCard(o) {
-  return `<article class="plan ucard"><div><h3>${hariTarikh(o.d)}, ${SLOT_L[o.s].toLowerCase()}</h3><div class="sub">${Object.values(PROG).filter(P => P.slots[o.s]).map(P => `${P.name} ${P.slots[o.s].map(masaMy).join(" - ")}`).join("<br>")}</div></div>
+  const key = "j:" + o.d + o.s, open = !!S.openP[key];
+  const sum = `<span class="usum js">${o.list.map(x => `<span><i class="lvd l${x.tight ? 1 : 2}"></i><span><b>${x.t.map(y => esc(y.g.kod)).join(" + ")}</b>${x.progs.length < 2 && Object.values(PROG).filter(P => P.slots[o.s]).length > 1 ? ` <em>${PROG[x.progs[0]].name} saja</em>` : ""}</span><em>${x.pax} orang</em></span>`).join("")}</span>`;
+  return `<article class="plan ucard">${planHead(key, `${hariTarikh(o.d)}, ${SLOT_L[o.s].toLowerCase()}`, open ? Object.values(PROG).filter(P => P.slots[o.s]).map(P => `${P.name} ${P.slots[o.s].map(masaMy).join(" - ")}`).join("<br>") : "", open ? "" : sum)}${!open ? "" : `
     ${o.list.map(x => `<div class="usec"><div class="row spread"><b>${x.t.map(y => esc(y.g.kod)).join(" + ")}</b><span class="chip ${x.tight ? "warn" : "ok"}">${x.tight ? "Ketat" : "Sesuai"}</span></div>
       <div class="jlist">${x.t.map(y => `<div><span><b>${esc(ketuaShort(y.g) || y.g.kod)}</b><em>${esc(y.f.why)}</em></span><b>${y.pax}</b></div>`).join("")}</div>
       <div style="font-size:.82rem"><b>Jumlah ${x.pax} orang · ${buses(x.pax)} bas</b></div>
-      <div class="row">${x.progs.map(p => `<button class="btn small" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${p}" data-ids="${x.t.map(y => y.g.id).join(",")}">Pilih ${PROG[p].name}</button>`).join("")}</div></div>`).join("")}</article>`;
+      <div class="row">${x.progs.map(p => `<button class="btn small" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${p}" data-ids="${x.t.map(y => y.g.id).join(",")}">Pilih ${PROG[p].name}</button>`).join("")}</div></div>`).join("")}`}</article>`;
 }
 function boardCell(g, date) {
   const n = groupDay(g, date); if (n === null) return "<td></td>";
@@ -2998,14 +3009,14 @@ function viewPapan() {
       : `<div class="seg" role="group" aria-label="Most buses per session">${[1, 2, 3].map(n => `<button data-act="pbCap" data-v="${n}" aria-pressed="${+(S.pbCap || 2) === n}">${n === 1 ? "1 bas" : "Maks " + n + " bas"}</button>`).join("")}</div>`}</section>`;
   if (tab === "slots") {
     const { out } = suggestPlan(); const gs = plannerGroups().filter(g => leaveMk(g) >= today && tplOf(g).some(d => d.where === "MK")).sort((a, b) => isPrivate(a) - isPrivate(b) || leaveMk(a).localeCompare(leaveMk(b)) || (a.kod || "").localeCompare(b.kod || ""));
-    return head + `<div><h2 style="font-size:1.05rem">Cadangan ikut ustaz</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Group yang keluar Mekah paling awal di atas. Tekan Pilih untuk semak dan simpan, atau tekan tarikh lain.</div></div>
+    return head + `<div><h2 style="font-size:1.05rem">Cadangan ikut ustaz</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Group yang keluar Mekah paling awal di atas. Tekan nama untuk buka sebab, tarikh lain dan butang Pilih.</div></div>
       <div class="pkey">${[[3, "Kosong"], [2, "Sesuai, pagi ada ziarah"], [1, "Ketat"]].map(([n, l]) => `<span><i class="lvd l${n}"></i>${l}</span>`).join("")}</div>
-      ${gs.length ? `<div class="plans">${gs.map(g => ustazCard(g, out)).join("")}</div>` : `<div class="notice">Tiada group di Mekah untuk dicadangkan.</div>`}`;
+      ${planTools(gs.map(g => "u:" + g.id))}${gs.length ? `<div class="plans" style="align-items:start">${gs.map(g => ustazCard(g, out)).join("")}</div>` : `<div class="notice">Tiada group di Mekah untuk dicadangkan.</div>`}`;
   }
   if (tab === "join") {
     const js = joinSets();
-    return head + `<div><h2 style="font-size:1.05rem">Group yang sesuai digabung</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Group dalam satu kumpulan sama-sama kosong pada waktu itu dan muat had bas di atas (45 orang sebas). FIT dan VIP tak termasuk.</div></div>
-      ${js.length ? `<div class="plans" style="align-items:start">${js.map(joinCard).join("")}</div>` : `<div class="notice">Tiada group yang boleh digabung dengan had bas ini.</div>`}`;
+    return head + `<div><h2 style="font-size:1.05rem">Group yang sesuai digabung</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Group dalam satu kumpulan sama-sama kosong pada waktu itu dan muat had bas di atas (45 orang sebas). FIT dan VIP tak termasuk. Tekan tarikh untuk butiran.</div></div>
+      ${planTools(js.map(o => "j:" + o.d + o.s))}${js.length ? `<div class="plans" style="align-items:start">${js.map(joinCard).join("")}</div>` : `<div class="notice">Tiada group yang boleh digabung dengan had bas ini.</div>`}`;
   }
   const gs = plannerGroups(all); if (!gs.length) return head + emptyState("No groups with a start date yet.");
   let from = gs[0].tarikh, to = gs.reduce((m, g) => { const e = addDays(g.tarikh, tplOf(g).length - 1); return e > m ? e : m; }, "");
@@ -3488,6 +3499,8 @@ document.addEventListener("click", async e => {
   else if (act === "rToggle") { S.just = b.dataset.id; S.openR[b.dataset.id] = !S.openR[b.dataset.id]; render(); if (S.openR[b.dataset.id]) setTimeout(() => { const el = document.getElementById("rn-" + b.dataset.id); if (el && !el.value) el.focus(); }, 50); }
   else if (act === "rAll") { const on = b.dataset.v === "1"; S.rooms.forEach(r => { S.openR[r.id] = on; }); render(); }
   else if (act === "gToggle") { S.just = b.dataset.id; S.openG[b.dataset.id] = !S.openG[b.dataset.id]; render(); }
+  else if (act === "pToggle") { S.openP[b.dataset.id] = !S.openP[b.dataset.id]; render(); }
+  else if (act === "pAll") { b.dataset.ids.split(",").forEach(k => { S.openP[k] = b.dataset.v === "1"; }); render(); }
   else if (act === "gAll") { const on = b.dataset.v === "1"; S.groups.forEach(g => { S.openG[g.id] = on; }); render(); }
   else if (act === "showRet") { S.showReturned = !S.showReturned; render(); }
   else if (act === "backup") { downloadBackup(); }
