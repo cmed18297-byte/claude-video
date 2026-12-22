@@ -2841,38 +2841,38 @@ function briefOn(g, n) {
 }
 /* How well a slot suits a group: 3 free, 2 fine (morning trip is over by then), 1 tight, 0 clash, -1 not in Makkah. */
 function slotFit(g, date, s, skipP) {
-  const n = groupDay(g, date); if (n === null) return { lv: -1, why: diffDays(date, g.tarikh) < 0 ? "Not arrived yet" : "Trip finished" };
+  const n = groupDay(g, date); if (n === null) return { lv: -1, why: diffDays(date, g.tarikh) < 0 ? "Belum sampai" : "Trip dah tamat" };
   const T = tplOf(g), d = T[n], prev = T[n - 1]; const inMk = x => x && (x.where === "MK" || x.where === "TF");
   const leaving = inMk(prev) && !inMk(d);
-  if (!inMk(d) && !leaving) return { lv: -1, why: d.where === "MD" ? "In Madinah" : d.where === "CAI" ? "In Cairo" : "Travelling" };
-  if (d.where === "TF") return { lv: 0, why: "In Taif" };
+  if (!inMk(d) && !leaving) return { lv: -1, why: d.where === "MD" ? "Di Madinah" : d.where === "CAI" ? "Di Cairo" : "Dalam perjalanan" };
+  if (d.where === "TF") return { lv: 0, why: "Di Taif" };
   const booked = (g.extra || []).find(e => e.d === date && e.s === s && e.p !== skipP);
-  if (booked) return { lv: 0, why: "Already booked: " + PROG[booked.p].name };
+  if (booked) return { lv: 0, why: "Dah ada program: " + PROG[booked.p].name };
   const own = d.items.filter(x => !x.x);
   if (leaving) {
     const out = own.filter(x => x.k === "out" && x.t).map(x => x.t).sort()[0];
-    if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Leaving Makkah" + (out ? " (check-out " + out + ")" : "") };
-    return { lv: 1, why: "Leaving day, check-out " + out };
+    if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Hari keluar Mekah" + (out ? " (check-out " + out + ")" : "") };
+    return { lv: 1, why: "Hari keluar Mekah, check-out " + out };
   }
-  if (!inMk(prev)) return { lv: 0, why: own.some(x => x.k === "in" && x.t && x.t < "12:00") ? "Just arrived, first umrah" + (s === "pm" ? " and post-mortem" : "") : "Arriving in Makkah, first umrah" };
+  if (!inMk(prev)) return { lv: 0, why: own.some(x => x.k === "in" && x.t && x.t < "12:00") ? "Baru sampai, umrah pertama" + (s === "pm" ? " dan post-mortem" : "") : "Hari masuk Mekah, umrah pertama" };
   const codes = dayCodes(d); const fri = parseD(date).getUTCDay() === 5;
-  const L = { Z: "Makkah ziarah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" }; const trip = codes.split("/").filter(Boolean).map(c => L[c]).join(" / ");
+  const L = { Z: "Ziarah Mekah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" }; const trip = codes.split("/").filter(Boolean).map(c => L[c]).join(" / ");
   const other = own.find(x => { if (/Free time/i.test(x.a)) return false; if (!x.t) return s === "pm" && /^Afternoon/i.test(x.a); return s === "am" ? x.t < "10:00" && x.t >= "05:00" : x.t >= "15:00" && x.t < "21:00"; });
   if (s === "am") {
-    if (codes && !(codes === "F" && own.some(x => /Free time/i.test(x.a)))) return { lv: 0, why: trip + " in the morning" };
-    if (codes) return { lv: 1, why: "Free, except those going to Taif" };
+    if (codes && !(codes === "F" && own.some(x => /Free time/i.test(x.a)))) return { lv: 0, why: "Pagi ada " + trip };
+    if (codes) return { lv: 1, why: "Kosong, kecuali yang ikut ke Taif" };
     if (other) return { lv: 0, why: other.a };
-    if (fri) return { lv: 1, why: "Free, but Friday: be back early for Jumaat" };
-    return { lv: 3, why: "Free day" };
+    if (fri) return { lv: 1, why: "Kosong, tapi hari Jumaat: kena balik awal" };
+    return { lv: 3, why: "Pagi kosong" };
   }
-  const br = briefOn(g, n); if (br) return { lv: 0, why: br };
+  const br = briefOn(g, n); if (br) return { lv: 0, why: /post-mortem/.test(br) ? "Petang ada post-mortem di Olayan" : "Petang ada taklimat di Olayan" };
   if (other) return { lv: 0, why: (other.t ? other.t + " " : "") + other.a };
-  if (codes.includes("F")) return { lv: 1, why: "Those going to Taif are back about 19:30" };
-  const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 1, why: "Check-out before dawn the next day" };
-  if (codes) return { lv: 2, why: trip + " in the morning, free after" };
-  return { lv: 3, why: "Free day" };
+  if (codes.includes("F")) return { lv: 1, why: "Yang ikut ke Taif balik sekitar 7.30 malam" };
+  const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 1, why: "Esoknya check-out sebelum Subuh" };
+  if (codes) return { lv: 2, why: "Pagi ada " + trip + ", petang kosong" };
+  return { lv: 3, why: "Kosong sepanjang hari" };
 }
-const SLOT_L = { am: "Morning", pm: "Afternoon" }, LV_L = { 3: "Free", 2: "Fine", 1: "Tight", 0: "Clash", "-1": "Away" };
+const SLOT_L = { am: "Pagi", pm: "Petang" }, LV_L = { 3: "Kosong", 2: "Sesuai", 1: "Ketat", 0: "Tak boleh", "-1": "Tiada" };
 const isPrivate = g => /^(FIT|VIP)/i.test(g.kod || "");
 const slotPast = (date, s) => { const t = todayStr(); if (date !== t) return date < t; const p = mkParts(); return +p.hour >= (s === "am" ? 8 : 16); };
 function plannerGroups(all) { const t = todayStr(); return S.groups.filter(g => g.tarikh && (all || (!g.arkib && groupWhere(g, t) !== "selesai" && !(() => { const T = tplOf(g); let m = -1; T.forEach((d, i) => { if (d.where === "MK") m = i; }); return diffDays(t, g.tarikh) > m + 1; })()))).sort((a, b) => a.tarikh.localeCompare(b.tarikh) || (a.kod || "").localeCompare(b.kod || "")); }
@@ -2903,11 +2903,12 @@ function bookedPlans() {
   const m = {}; const t = todayStr(); S.groups.forEach(g => (g.extra || []).forEach(e => { if (!PROG[e.p] || e.d < t) return; const k = e.d + e.s + e.p; (m[k] = m[k] || { p: e.p, d: e.d, s: e.s, take: [], pax: 0 }).take.push({ g, f: slotFit(g, e.d, e.s, e.p), pax: paxTotal(g, "MK") }); m[k].pax += paxTotal(g, "MK"); }));
   return Object.values(m).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
 }
+const hariTarikh = d => HARI_MY[parseD(d).getUTCDay()] + ", " + fmtShort(d);
 function planCard(o, booked) {
   const [a, b] = PROG[o.p].slots[o.s];
-  return `<article class="plan"><div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><div><h3>${PROG[o.p].name}</h3><div class="sub">${esc(fmtD(o.d).replace(/ \d{4}$/, ""))} · ${a} to ${b}</div></div>${booked ? '<span class="chip ok">Booked</span>' : ""}</div>
+  return `<article class="plan"><div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><div><h3>${PROG[o.p].name}</h3><div class="sub">${hariTarikh(o.d)} · ${masaMy(a)} - ${masaMy(b)}</div></div>${booked ? '<span class="chip ok">Dah simpan</span>' : ""}</div>
     <div class="pgl">${o.take.map(x => `<div><i class="lvd l${x.f.lv}" title="${LV_L[x.f.lv]}"></i><span class="chip grp">${esc(x.g.kod || "")}</span><em>${esc(x.f.why)}</em><b>${x.pax}</b></div>`).join("")}</div>
-    <div class="row spread" style="margin-top:auto"><b style="font-size:.84rem">${o.pax} pilgrims · ${buses(o.pax)} bus${buses(o.pax) > 1 ? "es" : ""}</b><button class="btn small ${booked ? "" : "primary"}" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${o.p}" data-ids="${booked ? "" : o.take.map(x => x.g.id).join(",")}">${booked ? "Change" : "Review and book"}</button></div></article>`;
+    <div class="row spread" style="margin-top:auto"><b style="font-size:.84rem">${o.pax} orang · ${buses(o.pax)} bas</b><button class="btn small ${booked ? "" : "primary"}" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${o.p}" data-ids="${booked ? "" : o.take.map(x => x.g.id).join(",")}">${booked ? "Tukar" : "Pilih slot ini"}</button></div></article>`;
 }
 function boardCell(g, date) {
   const n = groupDay(g, date); if (n === null) return "<td></td>";
@@ -2923,21 +2924,21 @@ function boardCell(g, date) {
   if (!t && sm) { t = sm; sm = ""; }
   const br = w === "MK" && briefOn(g, n); if (br) sm = (sm ? sm + ", " : "") + (/post-mortem/.test(br) ? "Post-mortem at Olayan" : "Briefing at Olayan");
   const ex = (g.extra || []).filter(e => e.d === date && PROG[e.p]).map(e => `<span class="xb">${PROG[e.p].name}</span>`).join("");
-  const open = am.lv >= 0 || pm.lv >= 0; const L = `${g.kod} ${fmtShort(date)}: morning ${am.why}; afternoon ${pm.why}`;
+  const open = am.lv >= 0 || pm.lv >= 0; const L = `${g.kod} ${fmtShort(date)}: pagi: ${am.why}; petang: ${pm.why}`;
   const inner = `<span>${t}</span>${sm ? `<small>${sm}</small>` : ""}${ex}${open ? `<span class="pips"><i class="l${am.lv}"></i><i class="l${pm.lv}"></i></span>` : ""}`;
-  return `<td class="c-${c}">${open ? `<button class="pc2" data-act="slotOpen" data-d="${date}" data-s="${am.lv > pm.lv ? "am" : "pm"}" title="${esc(L)}" aria-label="${esc(L)}">${inner}</button>` : `<div class="pc2">${inner}</div>`}</td>`;
+  return `<td class="c-${c}">${open ? `<button class="pc2" data-act="slotOpen" data-g="${g.id}" data-d="${date}" data-s="${am.lv > pm.lv ? "am" : "pm"}" title="${esc(L)}" aria-label="${esc(L)}">${inner}</button>` : `<div class="pc2">${inner}</div>`}</td>`;
 }
 function viewPapan() {
   const tab = S.pbTab || "board", all = S.pbAll === true; const today = todayStr();
-  const head = `<section class="row spread"><div class="seg" role="group" aria-label="Planner view"><button data-act="pbTab" data-v="board" aria-pressed="${tab === "board"}">Full schedule</button><button data-act="pbTab" data-v="slots" aria-pressed="${tab === "slots"}">Extra ziarah slots</button></div>
+  const head = `<section class="row spread"><div class="seg" role="group" aria-label="Planner view"><button data-act="pbTab" data-v="board" aria-pressed="${tab === "board"}">Jadual penuh</button><button data-act="pbTab" data-v="slots" aria-pressed="${tab === "slots"}">Slot ziarah tambahan</button></div>
     ${tab === "board" ? `<div class="seg" role="group" aria-label="Which groups"><button data-act="pbAll" data-v="0" aria-pressed="${!all}">Current</button><button data-act="pbAll" data-v="1" aria-pressed="${all}">All groups</button></div>`
-      : `<div class="seg" role="group" aria-label="Most buses per session">${[1, 2, 3].map(n => `<button data-act="pbCap" data-v="${n}" aria-pressed="${+(S.pbCap || 2) === n}">${n === 1 ? "1 bus" : "Up to " + n}</button>`).join("")}</div>`}</section>`;
+      : `<div class="seg" role="group" aria-label="Most buses per session">${[1, 2, 3].map(n => `<button data-act="pbCap" data-v="${n}" aria-pressed="${+(S.pbCap || 2) === n}">${n === 1 ? "1 bas" : "Maks " + n + " bas"}</button>`).join("")}</div>`}</section>`;
   if (tab === "slots") {
     const { out, left } = suggestPlan(); const bk = bookedPlans();
-    return head + (bk.length ? `<h2 style="font-size:1.05rem">Booked</h2><div class="plans">${bk.map(o => planCard(o, true)).join("")}</div>` : "") +
-      `<div><h2 style="font-size:1.05rem">Suggested sessions</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">One Kakiah and one Muzium Wahyu for each group, joined where the dates allow. 45 pilgrims per bus. FIT and VIP groups are not included; add them by hand.</div></div>
-      ${out.length ? `<div class="plans">${out.map(o => planCard(o)).join("")}</div>` : `<div class="notice">Nothing left to suggest: every group is booked or has no open slot.</div>`}
-      ${left.length ? `<div class="notice"><b>No open slot left:</b> ${left.map(x => esc(x.g.kod) + " (" + PROG[x.p].name + ")").join(", ")}</div>` : ""}`;
+    return head + (bk.length ? `<h2 style="font-size:1.05rem">Dah simpan</h2><div class="plans">${bk.map(o => planCard(o, true)).join("")}</div>` : "") +
+      `<div><h2 style="font-size:1.05rem">Cadangan slot</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Setiap group dapat satu Kakiah dan satu Muzium Wahyu. Group digabung kalau tarikh sesuai. Kiraan 45 orang sebas. Group FIT dan VIP tak termasuk, boleh tambah sendiri.</div></div>
+      ${out.length ? `<div class="plans">${out.map(o => planCard(o)).join("")}</div>` : `<div class="notice">Tiada cadangan lagi. Semua group dah ada slot atau tiada masa kosong.</div>`}
+      ${left.length ? `<div class="notice"><b>Tiada slot kosong:</b> ${left.map(x => esc(x.g.kod) + " (" + PROG[x.p].name + ")").join(", ")}</div>` : ""}`;
   }
   const gs = plannerGroups(all); if (!gs.length) return head + emptyState("No groups with a start date yet.");
   let from = gs[0].tarikh, to = gs.reduce((m, g) => { const e = addDays(g.tarikh, tplOf(g).length - 1); return e > m ? e : m; }, "");
@@ -2947,33 +2948,42 @@ function viewPapan() {
     rows.push(`<tr class="${d === today ? "today" : d < today ? "past" : ""} ${wd === 5 ? "fri" : ""}"><th class="dt" scope="row"><button data-act="slotOpen" data-d="${d}" data-s="${am > pm ? "am" : "pm"}" aria-label="Open ${fmtShort(d)}"><b>${fmtShort(d)}</b><span>${DAYS[wd]}</span></button></th>${gs.map(g => boardCell(g, d)).join("")}</tr>`); }
   const sw = (c, l) => `<span><i class="sw c-${c}"></i>${l}</span>`, lv = (n, l) => `<span><i class="lvd l${n}"></i>${l}</span>`;
   return head + `<div class="pkey">${sw("mk", "Makkah")}${sw("md", "Madinah")}${sw("mv", "Changing city")}${sw("air", "Flight")}${gs.some(g => tplOf(g).some(d => d.where === "TF")) ? sw("tf", "Taif") : ""}</div>
-    <div class="pkey"><span>Bars: left morning, right afternoon</span>${lv(3, "Free")}${lv(2, "Fine")}${lv(1, "Tight")}${lv(0, "Clash")}<span>Tap a day to book.</span></div>
+    <div class="pkey"><span>Garis bawah petak: kiri pagi, kanan petang</span>${lv(3, "Kosong")}${lv(2, "Sesuai")}${lv(1, "Ketat")}${lv(0, "Tak boleh")}<span>Tekan petak untuk tambah Kakiah atau Muzium Wahyu.</span></div>
     <div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Date</th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${paxTotal(g, "MK")} pax</span><span>${esc(ketuaFirst(g))}</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 function ketuaFirst(g) { return ketuaShort(g).replace(/^(Ustaz|Ust|Encik|En\.?|Puan|Pn\.?)\s+/i, "").replace(/^(Haji|Hj\.?|Hajah|Hjh\.?)\s+/i, "").replace(/^(Mohamad|Mohd|Muhamad|Muhammad|Ahmad)\s+(?=\S)/i, ""); }
 function slotSheet(sh) {
   const P = PROG[sh.p], s = sh.s; const gs = plannerGroups().map(g => ({ g, f: slotFit(g, sh.d, s, sh.p), pax: paxTotal(g, "MK") }));
-  const here = gs.filter(x => x.f.lv >= 0).sort((a, b) => b.f.lv - a.f.lv); const away = gs.filter(x => x.f.lv < 0);
+  const here = gs.filter(x => x.f.lv >= 0).sort((a, b) => (b.g.id === sh.g) - (a.g.id === sh.g) || b.f.lv - a.f.lv); const away = gs.filter(x => x.f.lv < 0);
+  const can = here.filter(x => x.f.lv > 0), no = here.filter(x => x.f.lv === 0);
   const pick = here.filter(x => sh.pick[x.g.id]); const pax = pick.reduce((a, x) => a + x.pax, 0); const past = slotPast(sh.d, s);
-  const had = here.some(x => (x.g.extra || []).some(e => e.p === sh.p && e.d === sh.d && e.s === s));
+  const had = here.some(x => (x.g.extra || []).some(e => e.p === sh.p && e.d === sh.d && e.s === s)); const more = sh.more || no.some(x => sh.pick[x.g.id]);
   const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</div>`;
-  return `<div class="sheet-head"><div><h2>${esc(fmtD(sh.d).replace(/ \d{4}$/, ""))}</h2><div style="font-size:.8rem;color:var(--muted);margin-top:2px">${P.name} · ${P.slots[s].join(" to ")}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
-    <div class="row">${seg("slotP", Object.entries(PROG).map(([k, v]) => [k, v.name]), sh.p)}${Object.keys(P.slots).length > 1 ? seg("slotS", Object.keys(P.slots).map(k => [k, SLOT_L[k]]), s) : ""}</div>
-    ${here.length ? here.map(x => { const dup = (x.g.extra || []).find(e => e.p === sh.p && !(e.d === sh.d && e.s === s));
-      return `<label class="slotrow ${x.f.lv === 0 ? "off" : ""}"><input type="checkbox" data-slotpick="${x.g.id}" ${sh.pick[x.g.id] ? "checked" : ""} ${S.readOnly || past ? "disabled" : ""}><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(x.g.kod || "")}</span><b style="font-size:.84rem">${x.pax} pilgrims</b></div><div class="why">${esc(x.f.why)}${dup ? `. ${P.name} is booked on ${fmtShort(dup.d)}; saving moves it here` : ""}</div></div><span class="chip ${x.f.lv >= 2 ? "ok" : x.f.lv === 1 ? "warn" : ""}">${LV_L[x.f.lv]}</span></label>`; }).join("") : `<div class="notice">No group is in Makkah on this day.</div>`}
-    ${away.length ? `<div style="font-size:.78rem;color:var(--muted)">Not in Makkah: ${away.map(x => esc(x.g.kod)).join(", ")}</div>` : ""}
-    ${here.length ? past ? `<div class="notice">This slot has passed.</div>` : `<div class="slotfoot"><div><b>${pax} pilgrims · ${pax ? buses(pax) : 0} bus${pax && buses(pax) === 1 ? "" : "es"}</b><div style="font-size:.76rem;color:var(--muted)">${pick.length} group${pick.length === 1 ? "" : "s"} joined</div></div><div class="row"><button class="btn" data-act="slotCopy" ${pick.length ? "" : "disabled"}>Copy</button><button class="btn primary" data-act="slotSave" ${S.readOnly || (!pick.length && !had) ? "disabled" : ""}>${pick.length || !had ? "Save booking" : "Cancel booking"}</button></div></div>` : ""}`;
+  const tm = k => P.slots[k].map(masaMy).join(" - ");
+  const row = x => { const dup = (x.g.extra || []).find(e => e.p === sh.p && !(e.d === sh.d && e.s === s));
+    return `<label class="slotrow ${x.f.lv === 0 ? "off" : ""}"><input type="checkbox" data-slotpick="${x.g.id}" ${sh.pick[x.g.id] ? "checked" : ""} ${S.readOnly || past ? "disabled" : ""}><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(x.g.kod || "")}</span><b style="font-size:.84rem">${x.pax} orang</b></div><div class="why">${esc(x.f.why)}${dup ? `. ${P.name} dah ada pada ${fmtShort(dup.d)}; kalau simpan, ia pindah ke sini` : ""}</div></div><span class="chip ${x.f.lv >= 2 ? "ok" : x.f.lv === 1 ? "warn" : ""}">${LV_L[x.f.lv]}</span></label>`; };
+  const h = t => `<h3 style="font-size:.92rem;margin:4px 0 -4px">${t}</h3>`; const me = sh.g && no.find(x => x.g.id === sh.g);
+  return `<div class="sheet-head"><div><h2>Tambah ziarah: ${hariTarikh(sh.d)}</h2><div style="font-size:.82rem;color:var(--muted);margin-top:3px">Pilih program, tanda group yang ikut, kemudian tekan Simpan.</div></div><button class="btn small ghost" data-act="closeSheet">Tutup</button></div>
+    ${h("1. Program")}<div class="row">${seg("slotP", Object.entries(PROG).map(([k, v]) => [k, v.name]), sh.p)}${Object.keys(P.slots).length > 1 ? seg("slotS", Object.keys(P.slots).map(k => [k, SLOT_L[k]]), s) : ""}</div><div style="font-size:.82rem;color:var(--muted);margin-top:-6px">${tm(s)}</div>
+    ${past ? `<div class="notice">Masa ini dah lepas.</div>` : ""}
+    ${me && !past ? `<div class="notice warn">${esc(me.g.kod)} tak sesuai waktu ini. ${esc(me.f.why)}.</div>` : ""}
+    ${h("2. Group yang boleh ikut (" + can.length + ")")}${can.length ? can.map(row).join("") : `<div class="notice">Tiada group yang kosong waktu ini. Cuba hari atau waktu lain.</div>`}
+    ${no.length ? `<button class="btn small" data-act="slotMore" aria-expanded="${!!more}" style="align-self:flex-start">${more ? "Sorok" : "Tengok"} group yang tak boleh (${no.length})</button>${more ? no.map(row).join("") : ""}` : ""}
+    ${away.length ? `<div style="font-size:.78rem;color:var(--muted)">Tiada di Mekah hari ini: ${away.map(x => esc(x.g.kod)).join(", ")}</div>` : ""}
+    ${here.length && !past ? `<div class="slotfoot"><div>${pick.length ? `<b>${pax} orang · ${buses(pax)} bas</b><div style="font-size:.76rem;color:var(--muted)">${pick.map(x => esc(x.g.kod)).join(" + ")}</div>` : `<span style="font-size:.82rem;color:var(--muted)">${had ? "Semua group dibuang" : "Belum pilih group"}</span>`}</div><div class="row">${pick.length ? '<button class="btn" data-act="slotCopy">Salin mesej</button>' : ""}<button class="btn primary" data-act="slotSave" ${S.readOnly || (!pick.length && !had) ? "disabled" : ""}>${pick.length || !had ? "Simpan" : "Batalkan program"}</button></div></div>` : ""}`;
 }
-function openSlot(d, s, p, ids) {
+function openSlot(d, s, p, ids, gid) {
   p = p || "muzium"; if (!PROG[p].slots[s]) p = "kakiah";
   const pick = {}; S.groups.forEach(g => { if ((g.extra || []).some(e => e.p === p && e.d === d && e.s === s)) pick[g.id] = true; }); (ids || []).forEach(i => { pick[i] = true; });
-  S.sheet = { type: "slot", d, s, p, pick }; renderSheet();
+  // Opened from a group's own cell: tick that group when the slot suits it and it has no booking for this programme yet.
+  const tapped = gid && gById(gid); if (tapped && !(tapped.extra || []).some(e => e.p === p) && slotFit(tapped, d, s, p).lv > 0) pick[gid] = true;
+  S.sheet = { type: "slot", d, s, p, pick, g: gid }; renderSheet();
 }
 function saveSlot() {
   const { d, s, p, pick } = S.sheet; let n = 0;
   plannerGroups().forEach(g => { const cur = g.extra || []; const here = cur.some(e => e.p === p && e.d === d && e.s === s); const want = !!pick[g.id] && slotFit(g, d, s, p).lv >= 0; if (want) n++; if (want === here) return;
     const extra = [...cur.filter(e => e.p !== p), ...(want ? [{ p, s, d }] : [])]; g.extra = extra; const { id, ...rest } = g; putDoc("groups", id, rest); });
-  S.sheet = null; render(); toast(n ? `${PROG[p].name} booked for ${n} group${n > 1 ? "s" : ""} on ${fmtShort(d)}` : `${PROG[p].name} booking cancelled`);
+  S.sheet = null; render(); toast(n ? `${PROG[p].name} disimpan untuk ${n} group, ${fmtShort(d)}` : `${PROG[p].name} dibatalkan`);
 }
 function slotText() {
   const { d, s, p, pick } = S.sheet; const gs = plannerGroups().filter(g => pick[g.id]); const [a, b] = PROG[p].slots[s]; const pax = gs.reduce((t, g) => t + paxTotal(g, "MK"), 0);
@@ -3342,11 +3352,12 @@ document.addEventListener("click", async e => {
     if (gone && assetsNs) assetsNs.delete(gone.id).catch(() => {}); toast("Photo deleted"); return;
   }
   if (act === "bgClose") { if (e.target === b) { S.sheet = null; renderSheet(); } return; }
-  if (act === "slotOpen") { openSlot(b.dataset.d, b.dataset.s, b.dataset.p, (b.dataset.ids || "").split(",").filter(Boolean)); return; }
-  if (act === "slotP") { openSlot(S.sheet.d, PROG[b.dataset.v].slots[S.sheet.s] ? S.sheet.s : "pm", b.dataset.v); return; }
-  if (act === "slotS") { openSlot(S.sheet.d, b.dataset.v, S.sheet.p); return; }
+  if (act === "slotOpen") { openSlot(b.dataset.d, b.dataset.s, b.dataset.p, (b.dataset.ids || "").split(",").filter(Boolean), b.dataset.g); return; }
+  if (act === "slotMore") { S.sheet.more = !S.sheet.more; renderSheet(); return; }
+  if (act === "slotP") { openSlot(S.sheet.d, PROG[b.dataset.v].slots[S.sheet.s] ? S.sheet.s : "pm", b.dataset.v, null, S.sheet.g); return; }
+  if (act === "slotS") { openSlot(S.sheet.d, b.dataset.v, S.sheet.p, null, S.sheet.g); return; }
   if (act === "slotSave") { saveSlot(); return; }
-  if (act === "slotCopy") { try { await navigator.clipboard.writeText(slotText()); toast("Copied"); } catch (err) { toast("Couldn't copy on this device"); } return; }
+  if (act === "slotCopy") { try { await navigator.clipboard.writeText(slotText()); toast("Mesej disalin"); } catch (err) { toast("Couldn't copy on this device"); } return; }
   if (act === "pbTab") { S.pbTab = b.dataset.v; render(); return; }
   if (act === "pbAll") { S.pbAll = b.dataset.v === "1"; render(); return; }
   if (act === "pbCap") { S.pbCap = +b.dataset.v; render(); return; }
