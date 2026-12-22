@@ -2326,6 +2326,8 @@ function fillDraft(dr, g, date, it, where) {
   return dr.text.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
 /* Every message due for a date: one per group per activity that has a draft. Activities with no draft are listed too. */
+// First umrah done at night (check-in at noon or later, or no check-in time given): the post-mortem is the next day after Asar.
+function nightUmrah(d) { return !d.items.some(i => i.k === "in" && ((i.t && i.t < "12:00") || /Joins the group/i.test(i.a))); }
 function messagesFor(date, mode = "tomorrow") {
   const out = [], missing = [];
   const pool = drafts().filter(x => (x.send || "tomorrow") === mode && !x.trigger);
@@ -2345,7 +2347,7 @@ function messagesFor(date, mode = "tomorrow") {
       if (dr.trigger === "postmortem") {
         const T = tplOf(g);
         const firstUmrah = x => x && x.items.some(it => /First umrah/i.test(it.a));
-        const lateArrival = x => { const inn = x.items.find(it => it.k === "in" && it.t); return !!inn && inn.t >= "12:00"; };
+        const lateArrival = nightUmrah;
         const today = firstUmrah(d) && !lateArrival(d), nextDay = n > 0 && firstUmrah(T[n - 1]) && lateArrival(T[n - 1]);
         if (d.where === "MK" && (today || nextDay)) {
           const text = fillDraft(dr, g, date, { t: "16:00" }, d.where).split("\n").filter(l => !/\(Safwah\)/.test(l) || inHotel(g, "Safwah")).join("\n");
@@ -2830,7 +2832,7 @@ function dayCodes(d) { const a = d.items.filter(x => !x.x).map(x => x.a).join(" 
    briefing before leaving Makkah (g.taklimat = date if the team set another day, else the eve of leaving). */
 function briefOn(g, n) {
   const T = tplOf(g); const first = x => x && x.items.some(i => /First umrah/i.test(i.a));
-  const late = x => { if (x.items.some(i => i.k === "in" && i.t && i.t < "12:00")) return false; return true; };
+  const late = nightUmrah;
   if (T[n].where === "MK" && ((first(T[n]) && !late(T[n])) || (n > 0 && first(T[n - 1]) && late(T[n - 1])))) return "Umrah post-mortem at Olayan";
   const date = addDays(g.tarikh, n);
   if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return "Briefing at Olayan before leaving Makkah";
