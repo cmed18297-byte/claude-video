@@ -18,6 +18,35 @@
 body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
+/* ---------- Planner: whole-month board + free slots for Kakiah / Muzium Wahyu ---------- */
+:root { --b-mk: #cfe8f7; --b-mk-ink: #0d4568; --b-md: #dfe5ee; --b-md-ink: #4a566b; --b-mv: #f6cf62; --b-mv-ink: #523b00; --b-air: #e9a19a; --b-air-ink: #5e1510; --b-tf: #efc3ea; --b-tf-ink: #5b1f55; --b-ot: #f3cfa6; --b-ot-ink: #5f3608; --lv3: #1c9a50; --lv2: #7cc79a; --lv1: #e09a2b; --lv0: rgba(60, 70, 80, .2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --b-mk: #17405a; --b-mk-ink: #cfeaff; --b-md: #252d3b; --b-md-ink: #a9b5c9; --b-mv: #6d5310; --b-mv-ink: #ffe7a3; --b-air: #6b2a25; --b-air-ink: #ffd3ce; --b-tf: #572a53; --b-tf-ink: #ffd9fa; --b-ot: #5d3c18; --b-ot-ink: #ffdfba; --lv3: #45d383; --lv2: #2f8657; --lv1: #e8a43c; --lv0: rgba(255, 255, 255, .13); } }
+:root[data-theme="dark"] { --b-mk: #17405a; --b-mk-ink: #cfeaff; --b-md: #252d3b; --b-md-ink: #a9b5c9; --b-mv: #6d5310; --b-mv-ink: #ffe7a3; --b-air: #6b2a25; --b-air-ink: #ffd3ce; --b-tf: #572a53; --b-tf-ink: #ffd9fa; --b-ot: #5d3c18; --b-ot-ink: #ffdfba; --lv3: #45d383; --lv2: #2f8657; --lv1: #e8a43c; --lv0: rgba(255, 255, 255, .13); }
+.pb-wrap { overflow: auto; max-height: 74vh; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overscroll-behavior-x: contain; }
+.pb { border-collapse: separate; border-spacing: 0; font-size: .74rem; width: 100%; }
+.pb th, .pb td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; text-align: center; }
+.pb thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 7px 4px; min-width: 66px; vertical-align: top; }
+.pb thead b { font: 700 .72rem var(--f-mono); display: block; } .pb thead span { display: block; font-size: .66rem; font-weight: 500; color: var(--muted); line-height: 1.25; margin-top: 2px; }
+.pb .dt { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 58px; } .pb thead .dt { z-index: 3; }
+.pb .dt button { font: inherit; color: inherit; background: none; border: 0; width: 100%; min-height: 44px; cursor: pointer; padding: 3px 4px; }
+.pb .dt b { display: block; font-size: .8rem; } .pb .dt span { font-size: .66rem; color: var(--muted); font-weight: 500; }
+.pb tr.today .dt { background: var(--accent); color: var(--accent-ink); } .pb tr.today .dt span { color: inherit; } .pb tr.fri .dt b { color: var(--gold); } .pb tr.today.fri .dt b { color: inherit; } .pb tr.past { opacity: .5; }
+.pc2 { font: 700 .76rem var(--f-body); border: 0; width: 100%; min-height: 44px; padding: 4px 4px 9px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: inherit; background: transparent; line-height: 1.1; }
+button.pc2 { cursor: pointer; } button.pc2:focus-visible, .pb .dt button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pc2 small { font-size: .62rem; font-weight: 600; }
+.c-mk { background: var(--b-mk); color: var(--b-mk-ink); } .c-md { background: var(--b-md); color: var(--b-md-ink); } .c-mv { background: var(--b-mv); color: var(--b-mv-ink); } .c-air { background: var(--b-air); color: var(--b-air-ink); } .c-tf { background: var(--b-tf); color: var(--b-tf-ink); } .c-ot { background: var(--b-ot); color: var(--b-ot-ink); }
+.pips { position: absolute; left: 5px; right: 5px; bottom: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } .pips i { height: 4px; border-radius: 2px; background: var(--lv0); }
+.pips .l3, .lvd.l3 { background: var(--lv3); } .pips .l2, .lvd.l2 { background: var(--lv2); } .pips .l1, .lvd.l1 { background: var(--lv1); }
+.lvd { width: 10px; height: 10px; border-radius: 3px; background: var(--lv0); display: inline-block; flex: none; }
+.xb { font: 700 .6rem var(--f-body); background: var(--fg); color: var(--bg); border-radius: 5px; padding: 2px 5px; }
+.pkey { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .74rem; color: var(--muted); } .pkey span { display: inline-flex; align-items: center; gap: 5px; } .pkey .sw { width: 14px; height: 14px; border-radius: 4px; }
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.plan h3 { font-size: 1rem; margin: 0; } .plan .sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.pgl { display: flex; flex-direction: column; gap: 7px; } .pgl > div { display: grid; grid-template-columns: 10px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .8rem; } .pgl em { font-style: normal; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.slotrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.slotrow input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; } .slotrow.off { opacity: .72; } .slotrow .why { font-size: .77rem; color: var(--muted); margin-top: 3px; }
+.slotfoot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); margin-bottom: -18px; background: var(--bg); border-radius: 0 0 20px 20px; padding: 10px 0 18px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -644,6 +673,7 @@ body.boss .hello h2::after { content: " · Boss view"; font-size: .7em; color: v
       <button role="tab" id="tab-bilik" aria-selected="false" data-view="bilik"><svg class="i" viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="2"/></svg><span class="lbl">Rooms</span></button>
       <span id="aduanBadge" style="display:none"></span>
       <button role="tab" id="tab-jadual" aria-selected="false" data-view="jadual"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="lbl">Itinerary</span></button>
+      <button role="tab" id="tab-papan" aria-selected="false" data-view="papan"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M9 10v10M15 10v10M8 3v4M16 3v4"/></svg><span class="lbl">Planner</span></button>
     </nav>
   </div>
 </div>
@@ -1483,7 +1513,19 @@ const TEMPLATES = {
   "SV-TF-X": { name: "Taif first · 12D/11N · bus or train to Madinah", desc: "Taif 1 + Makkah 6 + Madinah 4 nights · Haramain train 17:00 for those tagged Train", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_TFX },
   "TK-IST14": { name: "TK via Istanbul · Istanbul & Bursa first · 14D/12N", desc: "Istanbul/Bursa 3 + Madinah 4 + Makkah 5 nights · bus or train to Makkah", anchor: "KLIA departure date (Day 1)", days: TPL_TK04 },
 };
+/* Extra programmes booked from the Planner (g.extra = [{ p, s, d }]) are added after the day's own activities, so the
+   tick keys of the existing activities do not move. x marks them; they are never saved into g.jadual. */
+const PROG = {
+  muzium: { name: "Muzium Wahyu", slots: { pm: ["16:30", "21:00"] } },
+  kakiah: { name: "Kakiah", slots: { am: ["08:00", "10:00"], pm: ["16:30", "19:00"] } },
+};
 function tplOf(g) {
+  const days = tplBase(g); const ex = g && g.tarikh && Array.isArray(g.extra) ? g.extra.filter(e => PROG[e.p] && PROG[e.p].slots[e.s]) : [];
+  if (!ex.length) return days;
+  return days.map((d, n) => { const mine = ex.filter(e => diffDays(e.d, g.tarikh) === n); if (!mine.length) return d;
+    return { ...d, lbl: dayLabel(d), items: [...d.items, ...mine.map(e => { const [a, b] = PROG[e.p].slots[e.s]; return { t: a, a: PROG[e.p].name, d: `${a} to ${b}. Extra programme.`, tr: "Bus", x: 1 }; })] }; });
+}
+function tplBase(g) {
   if (g && Array.isArray(g.jadual) && g.jadual.length) return g.jadual;
   const base = (TEMPLATES[g && g.pakej] || TEMPLATES["MH-MK"]).days;
   const days = g && g.transfer === "train" ? applyTrain(base, g) : base;
@@ -2781,6 +2823,157 @@ function viewJadual() {
     ${cards ? `<div class="glist">${cards}</div>` : emptyState("No groups with a start date yet. Add one in the Groups tab.")}`;
 }
 
+/* ---------- Planner ---------- */
+/* Paper-schedule letters: Z = Makkah ziarah (Ji'ranah), H = Hudaibiah, T = Tan'eem, F = Taif. */
+function dayCodes(d) { const a = d.items.filter(x => !x.x).map(x => x.a).join(" | "); return [/Makkah ziarah|Ji.ranah/i.test(a) && "Z", /Hudaibi/i.test(a) && "H", /Tan.eem/i.test(a) && "T", /Taif (trip|ziarah)/i.test(a) && "F"].filter(Boolean).join("/"); }
+/* Briefings at Olayan: the umrah post-mortem (same afternoon if checked in before noon, else the next day) and the
+   briefing before leaving Makkah (g.taklimat = date if the team set another day, else the eve of leaving). */
+function briefOn(g, n) {
+  const T = tplOf(g); const first = x => x && x.items.some(i => /First umrah/i.test(i.a));
+  const late = x => { if (x.items.some(i => i.k === "in" && i.t && i.t < "12:00")) return false; return true; };
+  if (T[n].where === "MK" && ((first(T[n]) && !late(T[n])) || (n > 0 && first(T[n - 1]) && late(T[n - 1])))) return "Umrah post-mortem at Olayan";
+  const date = addDays(g.tarikh, n);
+  if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return "Briefing at Olayan before leaving Makkah";
+  return "";
+}
+/* How well a slot suits a group: 3 free, 2 fine (morning trip is over by then), 1 tight, 0 clash, -1 not in Makkah. */
+function slotFit(g, date, s, skipP) {
+  const n = groupDay(g, date); if (n === null) return { lv: -1, why: diffDays(date, g.tarikh) < 0 ? "Not arrived yet" : "Trip finished" };
+  const T = tplOf(g), d = T[n], prev = T[n - 1]; const inMk = x => x && (x.where === "MK" || x.where === "TF");
+  const leaving = inMk(prev) && !inMk(d);
+  if (!inMk(d) && !leaving) return { lv: -1, why: d.where === "MD" ? "In Madinah" : d.where === "CAI" ? "In Cairo" : "Travelling" };
+  if (d.where === "TF") return { lv: 0, why: "In Taif" };
+  const booked = (g.extra || []).find(e => e.d === date && e.s === s && e.p !== skipP);
+  if (booked) return { lv: 0, why: "Already booked: " + PROG[booked.p].name };
+  const own = d.items.filter(x => !x.x);
+  if (leaving) {
+    const out = own.filter(x => x.k === "out" && x.t).map(x => x.t).sort()[0];
+    if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Leaving Makkah" + (out ? " (check-out " + out + ")" : "") };
+    return { lv: 1, why: "Leaving day, check-out " + out };
+  }
+  if (!inMk(prev)) return { lv: 0, why: own.some(x => x.k === "in" && x.t && x.t < "12:00") ? "Just arrived, first umrah" + (s === "pm" ? " and post-mortem" : "") : "Arriving in Makkah, first umrah" };
+  const codes = dayCodes(d); const fri = parseD(date).getUTCDay() === 5;
+  const L = { Z: "Makkah ziarah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" }; const trip = codes.split("/").filter(Boolean).map(c => L[c]).join(" / ");
+  const other = own.find(x => { if (/Free time/i.test(x.a)) return false; if (!x.t) return s === "pm" && /^Afternoon/i.test(x.a); return s === "am" ? x.t < "10:00" && x.t >= "05:00" : x.t >= "15:00" && x.t < "21:00"; });
+  if (s === "am") {
+    if (codes && !(codes === "F" && own.some(x => /Free time/i.test(x.a)))) return { lv: 0, why: trip + " in the morning" };
+    if (codes) return { lv: 1, why: "Free, except those going to Taif" };
+    if (other) return { lv: 0, why: other.a };
+    if (fri) return { lv: 1, why: "Free, but Friday: be back early for Jumaat" };
+    return { lv: 3, why: "Free day" };
+  }
+  const br = briefOn(g, n); if (br) return { lv: 0, why: br };
+  if (other) return { lv: 0, why: (other.t ? other.t + " " : "") + other.a };
+  if (codes.includes("F")) return { lv: 1, why: "Those going to Taif are back about 19:30" };
+  const nx = T[n + 1]; if (nx && !inMk(nx) && nx.items.some(x => x.k === "out" && x.t && x.t < "06:00")) return { lv: 1, why: "Check-out before dawn the next day" };
+  if (codes) return { lv: 2, why: trip + " in the morning, free after" };
+  return { lv: 3, why: "Free day" };
+}
+const SLOT_L = { am: "Morning", pm: "Afternoon" }, LV_L = { 3: "Free", 2: "Fine", 1: "Tight", 0: "Clash", "-1": "Away" };
+const isPrivate = g => /^(FIT|VIP)/i.test(g.kod || "");
+const slotPast = (date, s) => { const t = todayStr(); if (date !== t) return date < t; const p = mkParts(); return +p.hour >= (s === "am" ? 8 : 16); };
+function plannerGroups(all) { const t = todayStr(); return S.groups.filter(g => g.tarikh && (all || (!g.arkib && groupWhere(g, t) !== "selesai" && !(() => { const T = tplOf(g); let m = -1; T.forEach((d, i) => { if (d.where === "MK") m = i; }); return diffDays(t, g.tarikh) > m + 1; })()))).sort((a, b) => a.tarikh.localeCompare(b.tarikh) || (a.kod || "").localeCompare(b.kod || "")); }
+const buses = n => Math.max(1, Math.ceil(n / 45));
+/* Suggested sessions: take the date with the best total fit first, joining groups up to the bus limit, until every
+   group has one. Groups with their own vehicle (FIT / VIP) are left out; they can be added by hand. */
+function suggestPlan() {
+  const cap = +(S.pbCap || 2) * 45; const gs = plannerGroups().filter(g => !isPrivate(g)); const today = todayStr(); const out = [], left = [];
+  const used = {}; const W = { 3: 1, 2: .75, 1: .2 };
+  Object.entries(PROG).forEach(([p, P]) => {
+    let todo = gs.filter(g => !(g.extra || []).some(e => e.p === p));
+    const opts = {}; const all = [];
+    for (let i = 0; i < 45; i++) { const d = addDays(today, i); Object.keys(P.slots).forEach(s => { if (slotPast(d, s)) return; const c = todo.map(g => ({ g, f: slotFit(g, d, s), pax: paxTotal(g, "MK") })).filter(x => x.f.lv > 0); if (c.length) { all.push({ d, s, c }); c.forEach(x => { opts[x.g.id] = (opts[x.g.id] || 0) + 1; }); } }); }
+    left.push(...todo.filter(g => !opts[g.id]).map(g => ({ p, g })));
+    todo = todo.filter(g => opts[g.id]);
+    while (todo.length) {
+      let best = null;
+      all.forEach(o => { let c = o.c.filter(x => todo.includes(x.g) && !(used[x.g.id] || []).includes(o.d + o.s)).sort((a, b) => b.f.lv - a.f.lv || opts[a.g.id] - opts[b.g.id]);
+        let pax = 0, sc = 0; const take = []; c.forEach(x => { if (x.f.lv === 1 && take.length && take[0].f.lv > 1) return; if (take.length && pax + x.pax > cap) return; take.push(x); pax += x.pax; sc += W[x.f.lv] * x.pax; });
+        if (take.length && (!best || sc > best.sc + .01)) best = { p, d: o.d, s: o.s, take, pax, sc }; });
+      if (!best) { left.push(...todo.map(g => ({ p, g }))); break; }
+      out.push(best); best.take.forEach(x => (used[x.g.id] = used[x.g.id] || []).push(best.d + best.s)); const ids = best.take.map(x => x.g.id); todo = todo.filter(g => !ids.includes(g.id));
+    }
+  });
+  return { out: out.sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s)), left };
+}
+function bookedPlans() {
+  const m = {}; const t = todayStr(); S.groups.forEach(g => (g.extra || []).forEach(e => { if (!PROG[e.p] || e.d < t) return; const k = e.d + e.s + e.p; (m[k] = m[k] || { p: e.p, d: e.d, s: e.s, take: [], pax: 0 }).take.push({ g, f: slotFit(g, e.d, e.s, e.p), pax: paxTotal(g, "MK") }); m[k].pax += paxTotal(g, "MK"); }));
+  return Object.values(m).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
+}
+function planCard(o, booked) {
+  const [a, b] = PROG[o.p].slots[o.s];
+  return `<article class="plan"><div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><div><h3>${PROG[o.p].name}</h3><div class="sub">${esc(fmtD(o.d).replace(/ \d{4}$/, ""))} · ${a} to ${b}</div></div>${booked ? '<span class="chip ok">Booked</span>' : ""}</div>
+    <div class="pgl">${o.take.map(x => `<div><i class="lvd l${x.f.lv}" title="${LV_L[x.f.lv]}"></i><span class="chip grp">${esc(x.g.kod || "")}</span><em>${esc(x.f.why)}</em><b>${x.pax}</b></div>`).join("")}</div>
+    <div class="row spread" style="margin-top:auto"><b style="font-size:.84rem">${o.pax} pilgrims · ${buses(o.pax)} bus${buses(o.pax) > 1 ? "es" : ""}</b><button class="btn small ${booked ? "" : "primary"}" data-act="slotOpen" data-d="${o.d}" data-s="${o.s}" data-p="${o.p}" data-ids="${booked ? "" : o.take.map(x => x.g.id).join(",")}">${booked ? "Change" : "Review and book"}</button></div></article>`;
+}
+function boardCell(g, date) {
+  const n = groupDay(g, date); if (n === null) return "<td></td>";
+  const T = tplOf(g), d = T[n], prev = T[n - 1]; const w = d.where, pw = prev && prev.where;
+  const am = slotFit(g, date, "am"), pm = slotFit(g, date, "pm"); const codes = w === "MK" ? dayCodes(d) : "";
+  let c = "ot", t = "", sm = "";
+  if (w === "MK") { c = "mk"; t = codes; if (pw === "MD") { c = "mv"; t = "→ MAK"; } else if (pw === "TF") { c = "mv"; t = "→ MAK"; } else if (pw !== "MK") t = "In MAK"; }
+  else if (w === "MD") { c = "md"; if (pw === "MK") { c = "mv"; t = "→ MED"; } else if (pw !== "MD") t = "In MED"; }
+  else if (w === "TF") { c = "tf"; t = "Taif"; } else if (w === "AIR") { c = "air"; t = pw === "MK" ? "Out MAK" : pw === "MD" ? "Out MED" : "✈"; }
+  else if (w === "KL") { c = "air"; t = "✈"; } else t = w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "";
+  if (w === "MK" && briefOn(g, n)) sm = "OLA";
+  const ex = (g.extra || []).filter(e => e.d === date && PROG[e.p]).map(e => `<span class="xb">${PROG[e.p].name.split(" ")[0]}</span>`).join("");
+  const open = am.lv >= 0 || pm.lv >= 0; const L = `${g.kod} ${fmtShort(date)}: morning ${am.why}; afternoon ${pm.why}`;
+  const inner = `<span>${t}</span>${sm ? `<small>${sm}</small>` : ""}${ex}${open ? `<span class="pips"><i class="l${am.lv}"></i><i class="l${pm.lv}"></i></span>` : ""}`;
+  return `<td class="c-${c}">${open ? `<button class="pc2" data-act="slotOpen" data-d="${date}" data-s="${am.lv > pm.lv ? "am" : "pm"}" title="${esc(L)}" aria-label="${esc(L)}">${inner}</button>` : `<div class="pc2">${inner}</div>`}</td>`;
+}
+function viewPapan() {
+  const tab = S.pbTab || "board", all = S.pbAll === true; const today = todayStr();
+  const head = `<section class="row spread"><div class="seg" role="group" aria-label="Planner view"><button data-act="pbTab" data-v="board" aria-pressed="${tab === "board"}">Full schedule</button><button data-act="pbTab" data-v="slots" aria-pressed="${tab === "slots"}">Extra ziarah slots</button></div>
+    ${tab === "board" ? `<div class="seg" role="group" aria-label="Which groups"><button data-act="pbAll" data-v="0" aria-pressed="${!all}">Current</button><button data-act="pbAll" data-v="1" aria-pressed="${all}">All groups</button></div>`
+      : `<div class="seg" role="group" aria-label="Most buses per session">${[1, 2, 3].map(n => `<button data-act="pbCap" data-v="${n}" aria-pressed="${+(S.pbCap || 2) === n}">${n === 1 ? "1 bus" : "Up to " + n}</button>`).join("")}</div>`}</section>`;
+  if (tab === "slots") {
+    const { out, left } = suggestPlan(); const bk = bookedPlans();
+    return head + (bk.length ? `<h2 style="font-size:1.05rem">Booked</h2><div class="plans">${bk.map(o => planCard(o, true)).join("")}</div>` : "") +
+      `<div><h2 style="font-size:1.05rem">Suggested sessions</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">One Kakiah and one Muzium Wahyu for each group, joined where the dates allow. 45 pilgrims per bus. FIT and VIP groups are not included; add them by hand.</div></div>
+      ${out.length ? `<div class="plans">${out.map(o => planCard(o)).join("")}</div>` : `<div class="notice">Nothing left to suggest: every group is booked or has no open slot.</div>`}
+      ${left.length ? `<div class="notice"><b>No open slot left:</b> ${left.map(x => esc(x.g.kod) + " (" + PROG[x.p].name + ")").join(", ")}</div>` : ""}`;
+  }
+  const gs = plannerGroups(all); if (!gs.length) return head + emptyState("No groups with a start date yet.");
+  let from = gs[0].tarikh, to = gs.reduce((m, g) => { const e = addDays(g.tarikh, tplOf(g).length - 1); return e > m ? e : m; }, "");
+  if (!all) from = addDays(today, -1) > from ? addDays(today, -1) : from;
+  const rows = []; for (let d = from; d <= to; d = addDays(d, 1)) { const wd = parseD(d).getUTCDay();
+    const nf = s => slotPast(d, s) ? 0 : gs.filter(g => slotFit(g, d, s).lv >= 2).length; const am = nf("am"), pm = nf("pm");
+    rows.push(`<tr class="${d === today ? "today" : d < today ? "past" : ""} ${wd === 5 ? "fri" : ""}"><th class="dt" scope="row"><button data-act="slotOpen" data-d="${d}" data-s="${am > pm ? "am" : "pm"}" aria-label="Open ${fmtShort(d)}"><b>${fmtShort(d)}</b><span>${DAYS[wd]}</span></button></th>${gs.map(g => boardCell(g, d)).join("")}</tr>`); }
+  const sw = (c, l) => `<span><i class="sw c-${c}"></i>${l}</span>`, lv = (n, l) => `<span><i class="lvd l${n}"></i>${l}</span>`;
+  return head + `<div class="pkey">${sw("mk", "Makkah")}${sw("md", "Madinah")}${sw("mv", "Changing city")}${sw("air", "Flight")}${gs.some(g => tplOf(g).some(d => d.where === "TF")) ? sw("tf", "Taif") : ""}<span><b>Z</b> Ziarah</span><span><b>H</b> Hudaibiah</span><span><b>T</b> Tan'eem</span><span><b>F</b> Taif trip</span><span><b>OLA</b> Briefing</span></div>
+    <div class="pkey"><span>Bars: left morning, right afternoon</span>${lv(3, "Free")}${lv(2, "Fine")}${lv(1, "Tight")}${lv(0, "Clash")}<span>Tap a day to book.</span></div>
+    <div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Date</th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${paxTotal(g, "MK")} pax</span><span>${esc(ketuaFirst(g))}</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+function ketuaFirst(g) { return ketuaShort(g).replace(/^(Ustaz|Ust|Encik|En\.?|Puan|Pn\.?)\s+/i, "").replace(/^(Haji|Hj\.?|Hajah|Hjh\.?)\s+/i, "").replace(/^(Mohamad|Mohd|Muhamad|Muhammad|Ahmad)\s+(?=\S)/i, ""); }
+function slotSheet(sh) {
+  const P = PROG[sh.p], s = sh.s; const gs = plannerGroups().map(g => ({ g, f: slotFit(g, sh.d, s, sh.p), pax: paxTotal(g, "MK") }));
+  const here = gs.filter(x => x.f.lv >= 0).sort((a, b) => b.f.lv - a.f.lv); const away = gs.filter(x => x.f.lv < 0);
+  const pick = here.filter(x => sh.pick[x.g.id]); const pax = pick.reduce((a, x) => a + x.pax, 0); const past = slotPast(sh.d, s);
+  const had = here.some(x => (x.g.extra || []).some(e => e.p === sh.p && e.d === sh.d && e.s === s));
+  const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</div>`;
+  return `<div class="sheet-head"><div><h2>${esc(fmtD(sh.d).replace(/ \d{4}$/, ""))}</h2><div style="font-size:.8rem;color:var(--muted);margin-top:2px">${P.name} · ${P.slots[s].join(" to ")}</div></div><button class="btn small ghost" data-act="closeSheet">Close</button></div>
+    <div class="row">${seg("slotP", Object.entries(PROG).map(([k, v]) => [k, v.name]), sh.p)}${Object.keys(P.slots).length > 1 ? seg("slotS", Object.keys(P.slots).map(k => [k, SLOT_L[k]]), s) : ""}</div>
+    ${here.length ? here.map(x => { const dup = (x.g.extra || []).find(e => e.p === sh.p && !(e.d === sh.d && e.s === s));
+      return `<label class="slotrow ${x.f.lv === 0 ? "off" : ""}"><input type="checkbox" data-slotpick="${x.g.id}" ${sh.pick[x.g.id] ? "checked" : ""} ${S.readOnly || past ? "disabled" : ""}><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip grp">${esc(x.g.kod || "")}</span><b style="font-size:.84rem">${x.pax} pilgrims</b></div><div class="why">${esc(x.f.why)}${dup ? `. ${P.name} is booked on ${fmtShort(dup.d)}; saving moves it here` : ""}</div></div><span class="chip ${x.f.lv >= 2 ? "ok" : x.f.lv === 1 ? "warn" : ""}">${LV_L[x.f.lv]}</span></label>`; }).join("") : `<div class="notice">No group is in Makkah on this day.</div>`}
+    ${away.length ? `<div style="font-size:.78rem;color:var(--muted)">Not in Makkah: ${away.map(x => esc(x.g.kod)).join(", ")}</div>` : ""}
+    ${here.length ? past ? `<div class="notice">This slot has passed.</div>` : `<div class="slotfoot"><div><b>${pax} pilgrims · ${pax ? buses(pax) : 0} bus${pax && buses(pax) === 1 ? "" : "es"}</b><div style="font-size:.76rem;color:var(--muted)">${pick.length} group${pick.length === 1 ? "" : "s"} joined</div></div><div class="row"><button class="btn" data-act="slotCopy" ${pick.length ? "" : "disabled"}>Copy</button><button class="btn primary" data-act="slotSave" ${S.readOnly || (!pick.length && !had) ? "disabled" : ""}>${pick.length || !had ? "Save booking" : "Cancel booking"}</button></div></div>` : ""}`;
+}
+function openSlot(d, s, p, ids) {
+  p = p || "muzium"; if (!PROG[p].slots[s]) p = "kakiah";
+  const pick = {}; S.groups.forEach(g => { if ((g.extra || []).some(e => e.p === p && e.d === d && e.s === s)) pick[g.id] = true; }); (ids || []).forEach(i => { pick[i] = true; });
+  S.sheet = { type: "slot", d, s, p, pick }; renderSheet();
+}
+function saveSlot() {
+  const { d, s, p, pick } = S.sheet; let n = 0;
+  plannerGroups().forEach(g => { const cur = g.extra || []; const here = cur.some(e => e.p === p && e.d === d && e.s === s); const want = !!pick[g.id] && slotFit(g, d, s, p).lv >= 0; if (want) n++; if (want === here) return;
+    const extra = [...cur.filter(e => e.p !== p), ...(want ? [{ p, s, d }] : [])]; g.extra = extra; const { id, ...rest } = g; putDoc("groups", id, rest); });
+  S.sheet = null; render(); toast(n ? `${PROG[p].name} booked for ${n} group${n > 1 ? "s" : ""} on ${fmtShort(d)}` : `${PROG[p].name} booking cancelled`);
+}
+function slotText() {
+  const { d, s, p, pick } = S.sheet; const gs = plannerGroups().filter(g => pick[g.id]); const [a, b] = PROG[p].slots[s]; const pax = gs.reduce((t, g) => t + paxTotal(g, "MK"), 0);
+  return `PROGRAM ${PROG[p].name.toUpperCase()}\nTarikh: ${parseD(d).getUTCDate()} ${MONTHS[parseD(d).getUTCMonth()]} (${HARI_MY[parseD(d).getUTCDay()]})\nMasa: ${masaMy(a)} - ${masaMy(b)}\n\n${gs.map(g => `- ${gName(g)}: ${paxTotal(g, "MK")} orang (${ketuaShort(g) || "-"})`).join("\n")}\n\nJumlah: ${pax} orang, ${buses(pax)} bas`;
+}
+
 /* ---------- sheet (search, person, report) ---------- */
 function searchResults() {
   const q = normName(S.sq); if (q.length < 2) return `<div class="notice">Type at least 2 letters of a name, room number, booking code (UM…) or phone number.</div>`;
@@ -3045,6 +3238,8 @@ function renderSheet(force) {
     document.getElementById("sres").innerHTML = searchResults(); return;
   }
   if (sh.type === "person") { if (el.dataset.key !== key || force) { el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Pilgrim">${personSheet(sh.id)}</div></div>`; el.dataset.key = key; } return; }
+  if (sh.type === "slot") { const old = el.dataset.key === key && el.querySelector(".sheet-bg"); const top = old ? old.scrollTop : 0; const html = slotSheet(sh);
+    if (old) { el.querySelector(".sheet").innerHTML = html; old.scrollTop = top; } else el.innerHTML = `<div class="sheet-bg" data-act="bgClose"><div class="sheet" role="dialog" aria-label="Extra programme">${html}</div></div>`; el.dataset.key = key; return; }
   if (sh.type === "report") {
     const base = S.view === "home" ? (S.homeDate || todayStr()) : S.date; const tmr = addDays(base, 1);
     // Grouped like the Home cards: for each group, the same drafts as its card's "Copy WhatsApp" buttons for the day,
@@ -3091,8 +3286,10 @@ function render() {
   if (S.mode === "error") banner = `<div class="notice warn">Lost connection to the shared data. Reload the page to reconnect.</div>`;
   if (S.mode === "slow") banner = `<div class="notice warn">Shared data hasn't arrived yet. What you see may be out of date.</div>`;
   if (S.readOnly && !S.boss && S.mode !== "local") banner += `<div class="notice">You're in view-only mode. Ask the owner for Editor access to tick activities and update rooms.</div>`;
-  const v = { home: viewHome, hari: viewHari, group: viewGroup, bilik: viewBilik, aduan: viewAduan, kenalan: viewKenalan, jadual: viewJadual, train: viewTrain, checklist: viewChecklist }[S.view] || viewHari;
+  const v = { home: viewHome, hari: viewHari, group: viewGroup, bilik: viewBilik, aduan: viewAduan, kenalan: viewKenalan, jadual: viewJadual, papan: viewPapan, train: viewTrain, checklist: viewChecklist }[S.view] || viewHari;
+  const pbw = document.getElementById("pbWrap"), pbs = pbw && [pbw.scrollLeft, pbw.scrollTop];
   main.innerHTML = banner + v();
+  if (pbs) { const w = document.getElementById("pbWrap"); if (w) { w.scrollLeft = pbs[0]; w.scrollTop = pbs[1]; } }
   if (S.lastView !== S.view) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); S.lastView = S.view; clearTimeout(render.t); render.t = setTimeout(() => main.classList.remove("enter"), 900); }
   S.pop = null;
   if (S.just) { const t = document.querySelector(`[data-act][aria-expanded="true"][data-id="${S.just}"], [data-act][aria-expanded="true"][data-k="${S.just}"]`); const box = t && (t.closest(".itday") || t.closest("article")); const body = box && box.querySelector(".itbody, .gbody, .rbody"); if (body) body.classList.add("just"); S.just = null; }
@@ -3107,7 +3304,7 @@ function render() {
 }
 
 /* ---------- events ---------- */
-const VIEWS = ["home", "group", "bilik", "jadual"]; // Checklist is part of Home; Complaints tab removed (user, 12 Dec)
+const VIEWS = ["home", "group", "bilik", "jadual", "papan"]; // Checklist is part of Home; Complaints tab removed (user, 12 Dec)
 function setBoss(on, quiet) {
   if (on && !S.boss) S.roPerm = !!S.readOnly; // remember a view-only state that came from the account itself
   S.boss = !!on; S.readOnly = S.boss || !!S.roPerm;
@@ -3139,6 +3336,14 @@ document.addEventListener("click", async e => {
     if (gone && assetsNs) assetsNs.delete(gone.id).catch(() => {}); toast("Photo deleted"); return;
   }
   if (act === "bgClose") { if (e.target === b) { S.sheet = null; renderSheet(); } return; }
+  if (act === "slotOpen") { openSlot(b.dataset.d, b.dataset.s, b.dataset.p, (b.dataset.ids || "").split(",").filter(Boolean)); return; }
+  if (act === "slotP") { openSlot(S.sheet.d, PROG[b.dataset.v].slots[S.sheet.s] ? S.sheet.s : "pm", b.dataset.v); return; }
+  if (act === "slotS") { openSlot(S.sheet.d, b.dataset.v, S.sheet.p); return; }
+  if (act === "slotSave") { saveSlot(); return; }
+  if (act === "slotCopy") { try { await navigator.clipboard.writeText(slotText()); toast("Copied"); } catch (err) { toast("Couldn't copy on this device"); } return; }
+  if (act === "pbTab") { S.pbTab = b.dataset.v; render(); return; }
+  if (act === "pbAll") { S.pbAll = b.dataset.v === "1"; render(); return; }
+  if (act === "pbCap") { S.pbCap = +b.dataset.v; render(); return; }
   if (act === "openSearch") { S.sheet = { type: "search" }; renderSheet(); return; }
   if (act === "closeSheet") { S.sheet = null; renderSheet(); return; }
   if (act === "person") { S.sheet = { type: "person", id: b.dataset.pid }; renderSheet(true); return; }
@@ -3275,7 +3480,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "delAduan") { if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Sure?"; return; } delDoc("aduan", b.dataset.id); }
   else if (act === "tpl") { S.tpl = b.dataset.k; render(); }
-  else if (act === "editDay") { const [gid, n] = b.dataset.k.split(":"); const g = gById(gid); if (!g) return; S.editDay = b.dataset.k; S.editDraft = tplOf(g)[+n].items.map(x => ({ ...x })); S.skipPreserve = true; render(); }
+  else if (act === "editDay") { const [gid, n] = b.dataset.k.split(":"); const g = gById(gid); if (!g) return; S.editDay = b.dataset.k; S.editDraft = tplOf(g)[+n].items.filter(x => !x.x).map(x => ({ ...x })); S.skipPreserve = true; render(); }
   else if (act === "edCancel") { S.editDay = null; S.editDraft = null; S.skipPreserve = true; render(); }
   else if (act === "edAdd") { S.editDraft.push({ t: "", a: "", tr: "", k: "" }); S.skipPreserve = true; render(); setTimeout(() => document.getElementById("ed-" + (S.editDraft.length - 1) + "-t")?.focus(), 30); }
   else if (act === "edDel") { S.editDraft.splice(+b.dataset.i, 1); S.skipPreserve = true; render(); }
@@ -3305,6 +3510,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => {
+  if (e.target.dataset.slotpick) { S.sheet.pick[e.target.dataset.slotpick] = e.target.checked; renderSheet(); return; }
   if (e.target.id === "homeDate" && e.target.value) { S.homeDate = e.target.value === todayStr() ? null : e.target.value; render(); }
   if (e.target.id === "datePick" && e.target.value) { S.date = e.target.value; render(); }
   if (e.target.dataset.afilter) { S.aduanFilter[e.target.dataset.afilter] = e.target.value; render(); }
@@ -3344,10 +3550,10 @@ document.addEventListener("submit", async e => {
     const items = S.editDraft.filter(x => (x.a || "").trim()).map(x => { const o = { t: x.t || "", a: x.a.trim(), tr: (x.tr || "").trim() || "—" }; if (x.k) o.k = x.k; if ((x.d || "").trim()) o.d = x.d.trim(); return o; });
     items.sort((a, b) => (a.t || "99").localeCompare(b.t || "99"));
     const cur = tplOf(g); const oldItems = cur[n].items;
-    const sched = cur.map((d, k) => ({ ...d, lbl: dayLabel(d), items: (k === n ? items : d.items).map(x => ({ ...x })), ...(k === n ? { edited: true } : {}) }));
+    const sched = cur.map((d, k) => ({ ...d, lbl: dayLabel(d), items: (k === n ? items : d.items.filter(x => !x.x)).map(x => ({ ...x })), ...(k === n ? { edited: true } : {}) }));
     const p = prog(g.id); const done = { ...p.done };
     oldItems.forEach((_, i) => delete done[pKey(g.id, n, i)]);
-    items.forEach((it, j) => { const i = oldItems.findIndex((o, oi) => o.a === it.a && p.done[pKey(g.id, n, oi)]); if (i >= 0) done[pKey(g.id, n, j)] = p.done[pKey(g.id, n, i)]; });
+    [...items, ...oldItems.filter(x => x.x)].forEach((it, j) => { const i = oldItems.findIndex((o, oi) => o.a === it.a && p.done[pKey(g.id, n, oi)]); if (i >= 0) done[pKey(g.id, n, j)] = p.done[pKey(g.id, n, i)]; });
     const { id, ...rest } = g; g.jadual = sched; S.progress[g.id] = { done, sent: p.sent };
     S.editDay = null; S.editDraft = null; S.skipPreserve = true; render();
     await putDoc("groups", id, { ...rest, jadual: sched }); putDoc("progress", id, { done, sent: p.sent });
@@ -3366,6 +3572,7 @@ document.addEventListener("submit", async e => {
     const id = e.target.dataset.id || newId("g");
     fd.pax = fd.pax ? +fd.pax : "";
     const prev = e.target.dataset.id && gById(e.target.dataset.id); if (prev && prev.arkib) fd.arkib = true; if (prev && Array.isArray(prev.jadual) && prev.pakej === fd.pakej) fd.jadual = prev.jadual;
+    if (prev && prev.extra) fd.extra = prev.extra; if (prev && prev.taklimat) fd.taklimat = prev.taklimat;
     await putDoc("groups", id, fd);
     S.editing = null; S.showGroupForm = false; S.skipPreserve = true; render(); toast(e.target.dataset.id ? "Group updated" : "Group added");
   }
