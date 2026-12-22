@@ -37,6 +37,16 @@ button.sb { cursor: pointer; } button.sb:focus-visible, .pb .dt button:focus-vis
 .is-free { background: #177a41; color: #fff; font-weight: 700; } .is-tight { background: #e09a2b; color: #2a1900; font-weight: 700; } .is-book { background: var(--fg); color: var(--bg); font-weight: 700; }
 .mvc { min-height: 70px; margin: 3px 0; border-radius: 7px; background: var(--sb); display: grid; place-content: center; gap: 2px; font: 700 .76rem/1.15 var(--f-body); padding: 4px; } .mvc small { font-size: .66rem; font-weight: 500; color: var(--muted); } .mvc small { color: inherit; } .mvc.c-mk { background: var(--b-mk); color: var(--b-mk-ink); } .mvc.c-md { background: var(--b-md); color: var(--b-md-ink); } .mvc.c-air { background: var(--b-air); color: var(--b-air-ink); } .mvc.c-tf { background: var(--b-tf); color: var(--b-tf-ink); } .mvc.c-ot { background: var(--b-ot); color: var(--b-ot-ink); } .mvc.q { font-weight: 500; }
 .pb td.r { padding-left: 11px; background: linear-gradient(var(--rail), var(--rail)) left / 6px 100% no-repeat; } .r-mk { --rail: #2f86c0; } .r-md { --rail: #7f5fcb; } .r-air { --rail: #cc4f44; } .r-tf { --rail: #b557ab; } .r-ot { --rail: #b9792f; }
+/* Landscape board: fills the screen. body.rot turns the whole page when the phone itself stays upright (auto-rotate off). */
+.pbwide { position: fixed; inset: 0; z-index: 19; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: calc(6px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+.pbwide .wbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pbwide .pkey { gap: 4px 12px; font-size: .7rem; }
+.pbwide .pb-wrap { max-height: none; border-radius: 10px; } .pbwide .pb thead th { min-width: 78px; padding: 4px 3px; } .pbwide .pb thead .dt { min-width: 58px; } .pbwide .pb thead .sl { min-width: 46px; } .pbwide .pb thead span { display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; line-height: 1.1; margin-top: 1px; }
+.pbwide .sb { height: 25px; margin: 2px 0; font-size: .66rem; line-height: 1; } .pbwide .pb .sl span { height: 25px; margin: 2px 0; } .pbwide .mvc { min-height: 54px; margin: 2px 0; font-size: .7rem; } .pbwide .pb td { padding: 1px 3px; } .pbwide .pb td.r { padding-left: 9px; }
+body.wide { overflow: hidden; }
+body.rot { position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; margin: 0; transform-origin: 0 0; transform: rotate(90deg); }
+body.rot .pbwide { padding-top: 6px; padding-left: max(8px, env(safe-area-inset-top, 0px)); padding-right: max(8px, env(safe-area-inset-bottom, 0px)); }
+body.rot .sheet-bg { padding: 10px max(12px, env(safe-area-inset-bottom, 0px)) 10px max(12px, env(safe-area-inset-top, 0px)); align-items: flex-start; }
+@media (min-width: 1000px) { .landbtn { display: none; } }
 .lvd.l3 { background: var(--lv3); } .lvd.l2 { background: var(--lv2); } .lvd.l1 { background: var(--lv1); }
 .lvd { width: 10px; height: 10px; border-radius: 3px; background: var(--lv0); display: inline-block; flex: none; }
 .pkey { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .74rem; color: var(--muted); } .pkey span { display: inline-flex; align-items: center; gap: 5px; } .pkey i.sb { display: inline-block; height: 14px; margin: 0; } .pkey .sw, .pkey i.sb { width: 14px; height: 14px; border-radius: 4px; }
@@ -3009,6 +3019,20 @@ function boardCell(g, date) {
   return `<td class="r r-mk">${["am", "pm"].map(s => { const x = c.slots[s], L = `${g.kod}, ${hariTarikh(date)} ${SLOT_L[s].toLowerCase()}: ${x.why}`;
     return `<button class="sb is-${x.k}" data-act="slotOpen" data-g="${g.id}" data-d="${date}" data-s="${s}" ${x.only ? 'data-p="kakiah"' : ""} title="${esc(L)}" aria-label="${esc(L)}">${x.t}</button>`; }).join("")}</td>`;
 }
+/* Landscape board: opened by the button, or by itself when a phone is turned sideways (until closed). */
+const phoneSide = () => matchMedia("(orientation: landscape) and (max-height: 500px)").matches;
+const pbWide = () => S.view === "papan" && S.pbTab === "board" && !!(S.pbFull || (phoneSide() && !S.pbNo));
+function syncWide() { const on = pbWide() && !!document.querySelector(".pbwide"); document.body.classList.toggle("wide", on); document.body.classList.toggle("rot", on && innerHeight > innerWidth && innerWidth <= 720); }
+async function setLand(on) {
+  S.pbFull = on; S.pbNo = !on && phoneSide(); render();
+  try {
+    if (on) { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); await screen.orientation.lock("landscape"); }
+    else { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); if (document.fullscreenElement) await document.exitFullscreen(); }
+  } catch (e) {} // iPhone has neither: body.rot turns the page instead
+  syncWide();
+}
+window.addEventListener("resize", () => { if (S.view !== "papan") return; if (!phoneSide()) S.pbNo = false; if (pbWide() !== !!document.querySelector(".pbwide")) render(); else syncWide(); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && S.pbFull) setLand(false); });
 function viewPapan() {
   const tab = S.pbTab === "board" ? "board" : "slots", today = todayStr();
   const head = `<section class="row spread"><div class="seg" role="group" aria-label="Planner view"><button data-act="pbTab" data-v="slots" aria-pressed="${tab === "slots"}">Cadangan</button><button data-act="pbTab" data-v="board" aria-pressed="${tab === "board"}">Jadual</button></div></section>`;
@@ -3028,9 +3052,11 @@ function viewPapan() {
   const rows = []; for (let d = today; d <= to; d = addDays(d, 1)) { const wd = parseD(d).getUTCDay();
     rows.push(`<tr class="${d === today ? "today" : ""} ${wd === 5 ? "fri" : ""}"><th class="dt" scope="row"><button data-act="slotOpen" data-d="${d}" data-s="pm" aria-label="Buka ${hariTarikh(d)}"><b>${fmtShort(d)}</b><span>${HARI_MY[wd]}</span></button></th><td class="sl"><span>Pagi</span><span>Petang</span></td>${gs.map(g => d > leaveMk(g) ? "<td></td>" : boardCell(g, d)).join("")}</tr>`); }
   const key = (k, l) => `<span><i class="sb is-${k}"></i>${l}</span>`;
-  return head + `<section style="display:grid;gap:10px;min-width:0"><div><h2 style="font-size:1.05rem">Jadual ikut group</h2><div style="font-size:.82rem;color:var(--muted);margin-top:4px">Tekan petak untuk tambah Kakiah atau Muzium Wahyu. Setiap group ditunjuk sampai hari keluar Mekah.</div></div>
-      <div class="pkey">${key("free", "Kosong")}${key("tight", "Busy, tapi masih boleh")}${key("busy", "Tak boleh")}${key("book", "Program dah simpan")}</div>
-      <div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Tarikh</th><th class="sl"></th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${esc(ketuaFirst(g))}</span><span>${paxTotal(g, "MK")} orang</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div></section>`;
+  const legend = `<div class="pkey">${key("free", "Kosong")}${key("tight", "Busy, tapi masih boleh")}${key("busy", "Tak boleh")}${key("book", "Program dah simpan")}</div>`;
+  const table = `<div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Tarikh</th><th class="sl"></th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${esc(ketuaFirst(g))}</span><span>${paxTotal(g, "MK")} orang</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  if (pbWide()) return `<section class="pbwide" aria-label="Jadual landscape"><div class="wbar">${legend}<button class="btn small" data-act="pbLand" data-v="0">Tutup</button></div>${table}</section>`;
+  return head + `<section style="display:grid;gap:10px;min-width:0"><div class="row spread"><h2 style="font-size:1.05rem">Jadual ikut group</h2><button class="btn small primary landbtn" data-act="pbLand" data-v="1">Landscape</button></div><div><div style="font-size:.82rem;color:var(--muted)">Tekan petak untuk tambah Kakiah atau Muzium Wahyu. Setiap group ditunjuk sampai hari keluar Mekah.</div></div>
+      ${legend}${table}</section>`;
 }
 function ketuaFirst(g) { return ketuaShort(g).replace(/^(Ustaz|Ust|Encik|En\.?|Puan|Pn\.?)\s+/i, "").replace(/^(Haji|Hj\.?|Hajah|Hjh\.?)\s+/i, "").replace(/^(Mohamad|Mohd|Muhamad|Muhammad|Ahmad)\s+(?=\S)/i, ""); }
 function slotSheet(sh) {
@@ -3387,6 +3413,7 @@ function render() {
   const pbw = document.getElementById("pbWrap"), pbs = pbw && [pbw.scrollLeft, pbw.scrollTop];
   main.innerHTML = banner + v();
   if (pbs) { const w = document.getElementById("pbWrap"); if (w) { w.scrollLeft = pbs[0]; w.scrollTop = pbs[1]; } }
+  syncWide();
   if (S.lastView !== S.view) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); S.lastView = S.view; clearTimeout(render.t); render.t = setTimeout(() => main.classList.remove("enter"), 900); }
   S.pop = null;
   if (S.just) { const t = document.querySelector(`[data-act][aria-expanded="true"][data-id="${S.just}"], [data-act][aria-expanded="true"][data-k="${S.just}"]`); const box = t && (t.closest(".itday") || t.closest("article")); const body = box && box.querySelector(".itbody, .gbody, .rbody"); if (body) body.classList.add("just"); S.just = null; }
@@ -3439,6 +3466,7 @@ document.addEventListener("click", async e => {
   if (act === "slotS") { openSlot(S.sheet.d, b.dataset.v, S.sheet.p, null, S.sheet.g); return; }
   if (act === "slotSave") { saveSlot(); return; }
   if (act === "slotCopy") { try { await navigator.clipboard.writeText(slotText()); toast("Mesej disalin"); } catch (err) { toast("Couldn't copy on this device"); } return; }
+  if (act === "pbLand") { setLand(b.dataset.v === "1"); return; }
   if (act === "pbTab") { S.pbTab = b.dataset.v; render(); return; }
   if (act === "openSearch") { S.sheet = { type: "search" }; renderSheet(); return; }
   if (act === "closeSheet") { S.sheet = null; renderSheet(); return; }
