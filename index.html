@@ -1037,6 +1037,26 @@ const TPL_M17 = [
     { t: "12:00", a: "Check out of Makkah hotel, Jeddah city tour", tr: "Bus", k: "out" },
     { t: "19:10", a: "At King Abdulaziz Airport, Jeddah: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" } ] },
   { ...M16_HOME, day: 11 } ];
+/* MH 24 DEC 2026: Madinah first 12D/10N, Madinah 4 + Makkah 6 nights, home MH 151 from Jeddah 3 Jan 19:10.
+   28 Dec to Makkah: bus 09:00, the pilgrims tagged Train take the 12:50 Haramain train. */
+const TPL_M24 = [
+  { day: 0, where: "MD", items: [
+    { t: "06:15", a: "Assemble at KLIA Level 5", d: "Check-in, briefing, passports & boarding passes handed out.", tr: "—" },
+    { t: "10:15", a: "Depart for Madinah", tr: "MH 152", k: "air" },
+    { t: "14:45", a: "Arrive Madinah: immigration, baggage, customs", d: "Report any missing baggage.", tr: "—", k: "air" },
+    { t: "16:00", a: "Leave for the Madinah hotel", tr: "Bus", k: "move" },
+    { t: "17:00", a: "Arrive Madinah hotel, check in", tr: "—", k: "in" },
+    { t: "", a: "Ziarah inside Masjid Nabawi", d: "After check-in. Prophet's grave (with Abu Bakr & Umar), Baqi', through Bab as-Salam (men only).", tr: "Walk" } ] },
+  { day: 1, where: "MD", items: [ { t: "", a: "Ziarah around Masjid Nabawi", d: "After the Subuh lecture and breakfast. Saqifah Bani Sa'idah, Souq Manakhah, Masjid Ghumamah, Masjid Abu Bakr & Ali, Ha' well.", tr: "Walk" } ] },
+  { day: 2, where: "MD", items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] },
+  { day: 3, where: "MD", items: RAUDHAH_1420 },
+  M16_TO_MK,
+  ...TPL_M17.filter(d => d.day >= 5 && d.day <= 9),
+  { day: 10, where: "AIR", items: [
+    { t: "11:00", a: "Check out of Makkah hotel, leave for Jeddah", tr: "Bus", k: "out" },
+    { t: "13:10", a: "At King Abdulaziz Airport, Jeddah: check-in", d: "Passports & boarding passes.", tr: "—", k: "air" },
+    { t: "19:10", a: "Depart Jeddah for Kuala Lumpur", tr: "MH 151", k: "air" } ] },
+  { day: 11, where: "KL", items: [ { t: "09:10", a: "Arrive Kuala Lumpur", d: "Domestic connections for those who need them.", tr: "—", k: "air" } ] } ];
 /* SV 18 DEC 2026: 12D/10N, Madinah 4 + Makkah 6 nights (Madinah first). SV 835 in, SV 840 home from Jeddah.
    22 Dec: bus 09:00 or Haramain train 12:50 to Makkah (same times as MH 16/17). */
 const TPL_SV18 = [
@@ -1515,6 +1535,7 @@ const TEMPLATES = {
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
+  "MH24": { name: "MH 24 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 28 Dec · home from Jeddah 3 Jan", anchor: "KLIA departure date (Day 1)", days: TPL_M24 },
   "MH20": { name: "MH 20 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 24 Dec · bus or train to Madinah on 26 Dec · home from Madinah", anchor: "KLIA departure date (Day 1)", days: TPL_M20 },
   "MH14": { name: "MH 14 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 19 Dec · bus or train to Madinah on 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M14 },
   "MH10-A": { name: "MH 10 Dec A · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah on 14 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_M10A },
@@ -1634,7 +1655,7 @@ function groupWhere(g, date) { const n = groupDay(g, date); if (n === null) retu
 function hotelFor(g, where) { return where === "MK" ? g.hotelMakkah : where === "MD" ? g.hotelMadinah : where === "TF" ? g.hotelTaif : ""; }
 function cityRooms(g, city) { return S.rooms.filter(r => r.groupId === g.id && r.bandar === city); }
 /* Short hotel codes, as in the booking codes (DAN/OLA, DT/SRO...). */
-const HOTEL_SHORT = [[/ghufran/i, "GHUFRAN"], [/grand plaza/i, "GP"], [/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
+const HOTEL_SHORT = [[/ghufran/i, "GHUFRAN"], [/grand plaza/i, "GP"], [/olayan/i, "OLA"], [/safwah/i, "SRO"], [/snood/i, "SNOOD"], [/mira/i, "MIRA"], [/dar al naeem/i, "DAN"], [/ruve/i, "RUVE"], [/dallah/i, "DT"], [/kayyan/i, "KIH"], [/armada/i, "ARM"]];
 // Hotel tab label in Rooms: "Safwah", "Olayan", "Snood", "Mira", "Dar Al Naeem", "Dallah", "Kayyan".
 function hotelTab(name) { const n = name || ""; const m = [[/ghufran/i, "Ghufran"], [/grand plaza/i, "Grand Plaza"], [/safwah/i, "Safwah"], [/olayan/i, "Olayan"], [/snood/i, "Snood"], [/mira/i, "Mira"], [/dar al naeem/i, "Dar Al Naeem"], [/dallah/i, "Dallah"], [/kayyan/i, "Kayyan"], [/armada/i, "Armada"]].find(([re]) => re.test(n)); return m ? m[1] : n; }
 function hotelShort(name) { const m = HOTEL_SHORT.find(([re]) => re.test(name || "")); return m ? m[1] : (name || "").trim(); }
