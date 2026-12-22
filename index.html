@@ -25,13 +25,13 @@ img { max-width: 100%; }
 .pb-wrap { overflow: auto; max-height: 74vh; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overscroll-behavior-x: contain; }
 .pb { border-collapse: separate; border-spacing: 0; font-size: .74rem; width: 100%; }
 .pb th, .pb td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; text-align: center; }
-.pb thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 7px 4px; min-width: 66px; vertical-align: top; }
+.pb thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 7px 4px; min-width: 96px; vertical-align: top; }
 .pb thead b { font: 700 .72rem var(--f-mono); display: block; } .pb thead span { display: block; font-size: .66rem; font-weight: 500; color: var(--muted); line-height: 1.25; margin-top: 2px; }
-.pb .dt { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 58px; } .pb thead .dt { z-index: 3; }
+.pb .dt { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 58px; } .pb thead .dt { min-width: 58px; } .pb thead .dt { z-index: 3; }
 .pb .dt button { font: inherit; color: inherit; background: none; border: 0; width: 100%; min-height: 44px; cursor: pointer; padding: 3px 4px; }
 .pb .dt b { display: block; font-size: .8rem; } .pb .dt span { font-size: .66rem; color: var(--muted); font-weight: 500; }
 .pb tr.today .dt { background: var(--accent); color: var(--accent-ink); } .pb tr.today .dt span { color: inherit; } .pb tr.fri .dt b { color: var(--gold); } .pb tr.today.fri .dt b { color: inherit; } .pb tr.past { opacity: .5; }
-.pc2 { font: 700 .76rem var(--f-body); border: 0; width: 100%; min-height: 44px; padding: 4px 4px 9px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: inherit; background: transparent; line-height: 1.1; }
+.pc2 { font: 700 .76rem var(--f-body); border: 0; width: 100%; min-height: 50px; padding: 5px 5px 11px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: inherit; background: transparent; line-height: 1.1; }
 button.pc2 { cursor: pointer; } button.pc2:focus-visible, .pb .dt button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pc2 small { font-size: .62rem; font-weight: 600; }
 .c-mk { background: var(--b-mk); color: var(--b-mk-ink); } .c-md { background: var(--b-md); color: var(--b-md-ink); } .c-mv { background: var(--b-mv); color: var(--b-mv-ink); } .c-air { background: var(--b-air); color: var(--b-air-ink); } .c-tf { background: var(--b-tf); color: var(--b-tf-ink); } .c-ot { background: var(--b-ot); color: var(--b-ot-ink); }
@@ -2826,6 +2826,7 @@ function viewJadual() {
 }
 
 /* ---------- Planner ---------- */
+const CODE_L = { Z: "Ziarah", H: "Hudaibiah", T: "Tan'eem", F: "Taif" };
 /* Paper-schedule letters: Z = Makkah ziarah (Ji'ranah), H = Hudaibiah, T = Tan'eem, F = Taif. */
 function dayCodes(d) { const a = d.items.filter(x => !x.x).map(x => x.a).join(" | "); return [/Makkah ziarah|Ji.ranah/i.test(a) && "Z", /Hudaibi/i.test(a) && "H", /Tan.eem/i.test(a) && "T", /Taif (trip|ziarah)/i.test(a) && "F"].filter(Boolean).join("/"); }
 /* Briefings at Olayan: the umrah post-mortem (same afternoon if checked in before noon, else the next day) and the
@@ -2913,12 +2914,15 @@ function boardCell(g, date) {
   const T = tplOf(g), d = T[n], prev = T[n - 1]; const w = d.where, pw = prev && prev.where;
   const am = slotFit(g, date, "am"), pm = slotFit(g, date, "pm"); const codes = w === "MK" ? dayCodes(d) : "";
   let c = "ot", t = "", sm = "";
-  if (w === "MK") { c = "mk"; t = codes; if (pw === "MD") { c = "mv"; t = "→ MAK"; } else if (pw === "TF") { c = "mv"; t = "→ MAK"; } else if (pw !== "MK") t = "In MAK"; }
-  else if (w === "MD") { c = "md"; if (pw === "MK") { c = "mv"; t = "→ MED"; } else if (pw !== "MD") t = "In MED"; }
-  else if (w === "TF") { c = "tf"; t = "Taif"; } else if (w === "AIR") { c = "air"; t = pw === "MK" ? "Out MAK" : pw === "MD" ? "Out MED" : "✈"; }
-  else if (w === "KL") { c = "air"; t = "✈"; } else t = w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "";
-  if (w === "MK" && briefOn(g, n)) sm = "OLA";
-  const ex = (g.extra || []).filter(e => e.d === date && PROG[e.p]).map(e => `<span class="xb">${PROG[e.p].name.split(" ")[0]}</span>`).join("");
+  const from = pw === "MD" ? "Out Madinah" : pw === "MK" ? "Out Mekah" : pw === "TF" ? "Out Taif" : "";
+  if (w === "MK") { c = "mk"; if (pw === "MK") t = codes ? codes.split("/").map(k => CODE_L[k]).join(" / ") : "Free day"; else { if (from) c = "mv"; t = from; sm = "In Mekah"; } }
+  else if (w === "MD") { c = "md"; if (pw === "MD") t = "Madinah"; else { if (from) c = "mv"; t = from; sm = "In Madinah"; } }
+  else if (w === "TF") { c = "tf"; t = from; sm = "In Taif"; }
+  else if (w === "AIR" || w === "KL") { c = "air"; t = from || "Flight"; }
+  else t = w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "";
+  if (!t && sm) { t = sm; sm = ""; }
+  const br = w === "MK" && briefOn(g, n); if (br) sm = (sm ? sm + ", " : "") + (/post-mortem/.test(br) ? "Post-mortem at Olayan" : "Briefing at Olayan");
+  const ex = (g.extra || []).filter(e => e.d === date && PROG[e.p]).map(e => `<span class="xb">${PROG[e.p].name}</span>`).join("");
   const open = am.lv >= 0 || pm.lv >= 0; const L = `${g.kod} ${fmtShort(date)}: morning ${am.why}; afternoon ${pm.why}`;
   const inner = `<span>${t}</span>${sm ? `<small>${sm}</small>` : ""}${ex}${open ? `<span class="pips"><i class="l${am.lv}"></i><i class="l${pm.lv}"></i></span>` : ""}`;
   return `<td class="c-${c}">${open ? `<button class="pc2" data-act="slotOpen" data-d="${date}" data-s="${am.lv > pm.lv ? "am" : "pm"}" title="${esc(L)}" aria-label="${esc(L)}">${inner}</button>` : `<div class="pc2">${inner}</div>`}</td>`;
@@ -2942,7 +2946,7 @@ function viewPapan() {
     const nf = s => slotPast(d, s) ? 0 : gs.filter(g => slotFit(g, d, s).lv >= 2).length; const am = nf("am"), pm = nf("pm");
     rows.push(`<tr class="${d === today ? "today" : d < today ? "past" : ""} ${wd === 5 ? "fri" : ""}"><th class="dt" scope="row"><button data-act="slotOpen" data-d="${d}" data-s="${am > pm ? "am" : "pm"}" aria-label="Open ${fmtShort(d)}"><b>${fmtShort(d)}</b><span>${DAYS[wd]}</span></button></th>${gs.map(g => boardCell(g, d)).join("")}</tr>`); }
   const sw = (c, l) => `<span><i class="sw c-${c}"></i>${l}</span>`, lv = (n, l) => `<span><i class="lvd l${n}"></i>${l}</span>`;
-  return head + `<div class="pkey">${sw("mk", "Makkah")}${sw("md", "Madinah")}${sw("mv", "Changing city")}${sw("air", "Flight")}${gs.some(g => tplOf(g).some(d => d.where === "TF")) ? sw("tf", "Taif") : ""}<span><b>Z</b> Ziarah</span><span><b>H</b> Hudaibiah</span><span><b>T</b> Tan'eem</span><span><b>F</b> Taif trip</span><span><b>OLA</b> Briefing</span></div>
+  return head + `<div class="pkey">${sw("mk", "Makkah")}${sw("md", "Madinah")}${sw("mv", "Changing city")}${sw("air", "Flight")}${gs.some(g => tplOf(g).some(d => d.where === "TF")) ? sw("tf", "Taif") : ""}</div>
     <div class="pkey"><span>Bars: left morning, right afternoon</span>${lv(3, "Free")}${lv(2, "Fine")}${lv(1, "Tight")}${lv(0, "Clash")}<span>Tap a day to book.</span></div>
     <div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Date</th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${paxTotal(g, "MK")} pax</span><span>${esc(ketuaFirst(g))}</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
