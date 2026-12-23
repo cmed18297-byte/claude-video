@@ -33,14 +33,14 @@ img { max-width: 100%; }
 .pb tr.today .dt { background: var(--accent); color: var(--accent-ink); } .pb tr.today .dt span { color: inherit; } .pb tr.fri .dt b { color: var(--gold); } .pb tr.today.fri .dt b { color: inherit; }
 .pb .sl { position: sticky; left: 58px; z-index: 1; background: var(--surface); width: 46px; min-width: 46px; font-size: .68rem; color: var(--muted); font-weight: 500; } .pb thead .sl { min-width: 46px; z-index: 3; } .pb .dt { width: 58px; max-width: 58px; } .pb .sl span { display: grid; place-items: center; height: 32px; margin: 3px 0; }
 .pb td { padding: 1px 4px; } .sb { font: 500 .72rem/1.15 var(--f-body); border: 0; width: 100%; height: 32px; margin: 3px 0; padding: 2px 4px; border-radius: 7px; display: grid; place-items: center; background: var(--sb); color: var(--muted); overflow: hidden; }
-button.sb { cursor: pointer; } button.sb:focus-visible, .pb .dt button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sb .bf { white-space: nowrap; font-size: .68rem; line-height: 1.2; margin: 0 -4px; } .sb .bf i { display: block; font-style: normal; } .pbwide .sb .bf { font-size: .62rem; line-height: 1.1; } button.sb { cursor: pointer; } button.sb:focus-visible, .pb .dt button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .is-free { background: #177a41; color: #fff; font-weight: 700; } .is-tight { background: #e09a2b; color: #2a1900; font-weight: 700; } .is-book { background: var(--fg); color: var(--bg); font-weight: 700; }
 .mvc { min-height: 70px; margin: 3px 0; border-radius: 7px; background: var(--sb); display: grid; place-content: center; gap: 2px; font: 700 .76rem/1.15 var(--f-body); padding: 4px; } .mvc small { font-size: .66rem; font-weight: 500; color: var(--muted); } .mvc small { color: inherit; } .mvc.c-mk { background: var(--b-mk); color: var(--b-mk-ink); } .mvc.c-md { background: var(--b-md); color: var(--b-md-ink); } .mvc.c-air { background: var(--b-air); color: var(--b-air-ink); } .mvc.c-tf { background: var(--b-tf); color: var(--b-tf-ink); } .mvc.c-ot { background: var(--b-ot); color: var(--b-ot-ink); } .mvc.q { font-weight: 500; }
 .pb td.r { padding-left: 11px; background: linear-gradient(var(--rail), var(--rail)) left / 6px 100% no-repeat; } .r-mk { --rail: #2f86c0; } .r-md { --rail: #7f5fcb; } .r-air { --rail: #cc4f44; } .r-tf { --rail: #b557ab; } .r-ot { --rail: #b9792f; }
 /* Landscape board: fills the screen. body.rot turns the whole page when the phone itself stays upright (auto-rotate off). */
 .pbwide { position: fixed; inset: 0; z-index: 19; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: calc(6px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
 .pbwide .wbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pbwide .pkey { gap: 4px 12px; font-size: .7rem; }
-.pbwide .pb-wrap { max-height: none; border-radius: 10px; } .pbwide .pb thead th { min-width: 78px; padding: 4px 3px; } .pbwide .pb thead .dt { min-width: 58px; } .pbwide .pb thead .sl { min-width: 46px; } .pbwide .pb thead span { display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; line-height: 1.1; margin-top: 1px; }
+.pbwide .pb-wrap { max-height: none; border-radius: 10px; } .pbwide .pb thead th { min-width: 82px; padding: 4px 3px; } .pbwide .pb thead .dt { min-width: 58px; } .pbwide .pb thead .sl { min-width: 46px; } .pbwide .pb thead span { display: block; margin-inline: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; line-height: 1.3; }
 .pbwide .sb { height: 25px; margin: 2px 0; font-size: .66rem; line-height: 1; } .pbwide .pb .sl span { height: 25px; margin: 2px 0; } .pbwide .mvc { min-height: 54px; margin: 2px 0; font-size: .7rem; } .pbwide .pb td { padding: 1px 3px; } .pbwide .pb td.r { padding-left: 9px; }
 body.wide { overflow: hidden; }
 body.rot { position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; margin: 0; transform-origin: 0 0; transform: rotate(90deg); }
@@ -2998,10 +2998,13 @@ function briefOn(g, n) {
   const first = x => x && x.items.some(i => /First umrah/i.test(i.a)); const late = nightUmrah;
   if (T[n].where === "MK" && ((first(T[n]) && !late(T[n])) || (n > 0 && first(T[n - 1]) && late(T[n - 1])))) return [{ k: "post", t: "16:10" }];
   const date = addDays(g.tarikh, n);
-  if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return [{ k: "taklimat", t: "16:10" }];
+  if (g.taklimat ? g.taklimat === date : T[n].where === "MK" && T[n + 1] && !["MK", "TF"].includes(T[n + 1].where)) return [{ k: T.slice(n + 1).some(d => d.where === "MD") ? "madinah" : "pulang", t: "16:10" }];
   return [];
 }
-const briefName = b => b.k === "post" ? "Post-mortem" : "Taklimat";
+const briefName = b => b.k === "post" ? "Post-mortem" : b.k === "madinah" ? "Taklimat ke Madinah" : "Taklimat balik kampung";
+// Board cell, two short lines: "Taklimat 4.10" / "balik kampung".
+const briefCell = b => { const tm = b.sure ? masaMy(b.t).split(" ")[0] : ""; return b.k === "post" ? `<span class="bf">Post-mortem${tm ? `<i>${tm}</i>` : ""}</span>` : `<span class="bf">Taklimat ${tm}<i>${briefName(b).replace("Taklimat ", "")}</i></span>`; };
+const briefLow = b => { const t = briefName(b); return t[0].toLowerCase() + t.slice(1); };
 /* How well a slot suits a group: 3 free, 2 fine (morning trip is over by then), 1 tight, 0 clash, -1 not in Makkah. */
 function slotFit(g, date, s, p) {
   if (!p) { // no programme given (board): clash when booked, else the programme that fits best
@@ -3020,7 +3023,7 @@ function slotFit(g, date, s, p) {
   // A briefing clashes when it starts before the group can be back (30 min) or is still on (1 hour) when it should leave.
   const mins = t => +t.slice(0, 2) * 60 + +t.slice(3); const brs = briefOn(g, n);
   const clash = brs.find(b => mins(b.t) < mins(win[1]) + 30 && mins(b.t) + 60 > mins(win[0]));
-  const note = brs.filter(b => b !== clash && b.sure && (s === "am" ? b.t < "12:00" : b.t >= "12:00")).map(b => `, ${briefName(b).toLowerCase()} ${masaMy(b.t)}`).join("");
+  const note = brs.filter(b => b !== clash && b.sure && (s === "am" ? b.t < "12:00" : b.t >= "12:00")).map(b => `, ${briefLow(b)} ${masaMy(b.t)}`).join("");
   if (leaving) {
     const out = own.filter(x => x.k === "out" && x.t).map(x => x.t).sort()[0];
     if (s === "pm" || !out || out < "12:00") return { lv: 0, why: "Hari keluar Mekah" + (out ? " (check-out " + out + ")" : "") };
@@ -3112,7 +3115,7 @@ function cellInfo(g, date) {
   if (w !== "MK" || (pw !== "MK" && pw !== "TF")) {
     const same = w === pw; let t = same ? "" : from, sm = same ? "" : w === "MK" ? "In Mekah" : w === "MD" ? "In Madinah" : w === "TF" ? "In Taif" : "";
     if (!t) { t = sm; sm = ""; }
-    if (w === "MK") briefOn(g, n).forEach(b => { sm = (sm ? sm + ", " : "") + briefName(b).toLowerCase(); });
+    if (w === "MK") briefOn(g, n).forEach(b => { sm = (sm ? sm + ", " : "") + briefLow(b); });
     const quiet = !t; if (!t) t = w === "MD" ? "Madinah" : w === "TF" ? "Taif" : w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "Flight";
     return { move: true, quiet, t, sm, c: cityKey(w) };
   }
@@ -3123,7 +3126,7 @@ function cellInfo(g, date) {
     const mu = s === "pm" && f.lv > 0 && slotFit(g, date, s, "muzium").lv <= 0;
     if (f.lv > 0 && !slotPast(date, s)) { o.slots[s] = { k: f.lv === 1 ? "tight" : "free", t: mu ? "Kakiah saja" : f.lv === 1 ? "Busy" : "Kosong", why: f.why, only: mu }; return; }
     const b = brs.find(x => s === "am" ? x.t < "12:00" : x.t >= "12:00");
-    o.slots[s] = { k: "busy", t: s === "am" && codes ? codes.split("/").map(k => CODE_L[k]).join(" / ") : b ? briefName(b) + (b.sure ? " " + masaMy(b.t).split(" ")[0] : "") : f.lv > 0 ? "Kosong" : /check-out/i.test(f.why) ? "Rehat awal" : "Ada aktiviti", why: f.why };
+    o.slots[s] = { k: "busy", t: s === "am" && codes ? codes.split("/").map(k => CODE_L[k]).join(" / ") : b ? briefCell(b) : f.lv > 0 ? "Kosong" : /check-out/i.test(f.why) ? "Rehat awal" : "Ada aktiviti", why: f.why };
   });
   return o;
 }
