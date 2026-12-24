@@ -1627,31 +1627,36 @@ function tplOf(g) {
   return days.map((d, n) => { const on = e => diffDays(e.d, g.tarikh) === n; const mine = ex.filter(on), bs = br.filter(on); if (!mine.length && !bs.length) return d;
     return { ...d, lbl: dayLabel(d), items: [...d.items, ...bs.map(e => ({ t: e.t, a: BRIEF_L[e.k], ...(e.k === "post" ? {} : { d: "A family may send one representative." }), tr: "Walk", x: 1, b: e.k })), ...mine.map(e => { const [a, b] = PROG[e.p].slots[e.s]; return { t: a, a: PROG[e.p].name, d: `${a} to ${b}. Extra programme.`, tr: "Bus", x: 1 }; })] }; });
 }
-function tplBase(g) {
-  if (g && Array.isArray(g.jadual) && g.jadual.length) return g.jadual;
+function tplBase(g, full) {
+  const md = !full && S.city !== "MD" ? 0 : 1;
+  if (g && Array.isArray(g.jadual) && g.jadual.length) return md || !g.jadual.some(d => d.items.some(it => it.m != null)) ? g.jadual : g.jadual.map(d => ({ ...d, items: d.items.filter(it => it.m == null) }));
   const base = (TEMPLATES[g && g.pakej] || TEMPLATES["MH-MK"]).days;
   const days = g && g.transfer === "train" ? applyTrain(base, g) : base;
-  return HIDE_MADINAH ? withoutMadinah(days) : days;
+  return cityDays(days)[md];
 }
-/* This team runs the Makkah side. Madinah ziarah, Raudhah, Madinah hotels and Madinah airport are left out;
-   the bus or train between Makkah and Madinah (either way) stays. */
-const HIDE_MADINAH = true;
+/* Makkah mode leaves out Madinah ziarah, Raudhah, Madinah hotels and Madinah airport; the bus or train between Makkah
+   and Madinah (either way) stays. Madinah mode shows them too: those items carry `m`, their own tick key (d8m0), so the
+   tick keys of the Makkah list (d8i0) never move. */
 const INTERCITY = /447 km|Haramain|train station|Makkah|Arrive Madinah, (hotel check-in|straight)/i;
 const MADINAH_SIDE = /Arrive Madinah:|Madinah hotel|Madinah airport|Prince Mohammed|Depart Madinah|Late check-out of Madinah/i;
 /* Nothing to send or tick at the Malaysian airport or in transit: KLIA, Senai, Dubai, and landing back home. */
 const OFFSHORE = /KLIA|Heathrow|Senai|Dubai|^Depart for Jeddah|^Depart Johor for Jeddah|^Arrive Kuala Lumpur|^Arrive Johor Bahru|Bursa|Istanbul ziarah|^Arrive Istanbul|^Depart Istanbul|^Check out in Istanbul|Cairo/i;
-const _noMd = new WeakMap();
-function withoutMadinah(days) {
-  if (_noMd.has(days)) return _noMd.get(days);
-  let lastCity = "";
-  const out = days.map(d => {
+/* Flights into Madinah, and what happens after a group has left Madinah for good, are not the Madinah team's either. */
+const PAST_MADINAH = /^Depart (Kuala Lumpur |Jeddah )?for Madinah|^At (Jeddah|King Abdulaziz)|^Depart Jeddah|^Arrive (London|King Abdulaziz|Jeddah)/i;
+const _cityDays = new WeakMap();
+function cityDays(days) { // [Makkah list, Madinah list]
+  if (_cityDays.has(days)) return _cityDays.get(days);
+  let lastCity = ""; const md = [];
+  const mk = days.map(d => {
     const afterMadinah = (d.where === "AIR" || d.where === "KL") && lastCity === "MD"; // flying home from Madinah
     if (d.where === "MK" || d.where === "MD" || d.where === "TF") lastCity = d.where;
-    const items = afterMadinah ? [] : d.items.filter(it => !OFFSHORE.test(it.a) && (d.where === "MD" ? (it.k === "train" || INTERCITY.test(it.a)) : !MADINAH_SIDE.test(it.a)));
+    const mine = it => !afterMadinah && !OFFSHORE.test(it.a) && (d.where === "MD" ? (it.k === "train" || INTERCITY.test(it.a)) : !MADINAH_SIDE.test(it.a));
+    const items = d.items.filter(mine), both = d.items.map((it, i) => mine(it) ? it : OFFSHORE.test(it.a) || PAST_MADINAH.test(it.a) ? null : { ...it, m: i }).filter(Boolean);
     const why = d.where === "MD" ? "In Madinah." : d.where === "IST" ? "In Istanbul / Bursa." : d.where === "CAI" ? "In Cairo / Alexandria." : afterMadinah ? "Flying home from Madinah." : "At the Malaysian airport or in transit.";
+    md.push(items.length === d.items.length ? d : { ...d, lbl: dayLabel(d), items: both, hiddenWhy: why });
     return items.length === d.items.length ? d : { ...d, lbl: dayLabel(d), items, hiddenWhy: why };
   });
-  _noMd.set(days, out); return out;
+  const out = [mk, md]; _cityDays.set(days, out); return out;
 }
 /* Swap the 447 km bus transfer for the Haramain high-speed train. */
 function applyTrain(days, g) {
@@ -1798,7 +1803,8 @@ function hotelPax(g, where) {
   if (counts.size) return [...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ");
   return (hotelFor(g, where) || "").split("/").map(s => hotelShort(s)).filter(Boolean).join(" · ");
 }
-function pKey(gid, day, i) { return "d" + day + "i" + i; }
+function itKey(items, day, i) { return items[i] && items[i].m != null ? `d${day}m${items[i].m}` : `d${day}i${items.slice(0, i).filter(x => x.m == null).length}`; }
+function pKey(gid, day, i) { const g = gById(gid), d = g && tplOf(g)[day]; return d ? itKey(d.items, day, +i) : "d" + day + "i" + i; }
 function prog(gid) { const p = S.progress[gid] || {}; if (p.done || p.sent) return { done: p.done || {}, sent: p.sent || {} }; return { done: p, sent: {} }; }
 function isDone(gid, day, i) { return !!prog(gid).done[pKey(gid, day, i)]; }
 function isSent(gid, n) { return !!prog(gid).sent["d" + n]; }
@@ -2052,7 +2058,7 @@ function tentativeText(g, n) {
 function ring(done, total) { const pct = total ? Math.round(done / total * 100) : 0; return `<span class="ring ${done === total && total ? "full" : ""}" style="--p:${pct}" aria-label="${done} of ${total} done"><span>${done === total && total ? "✓" : done + "/" + total}</span></span>`; }
 function dayBlock(g, n, opts = {}) {
   const d = tplOf(g)[n]; const date = addDays(g.tarikh, n); const sent = isSent(g.id, n);
-  if (!d.items.length) return `<article class="dayblock ${opts.past ? "past" : ""}" style="opacity:.75"><div class="dayhead"><div style="min-width:0"><div class="row" style="gap:6px">${opts.showGroup ? `<span class="chip grp">${esc(g.kod || g.nama)}</span>` : ""}<h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div><div class="sub">${fmtD(date)}</div></div></div><div style="font-size:.88rem;color:var(--muted)">${esc(d.hiddenWhy || "")} Nothing for the Makkah team today.</div></article>`;
+  if (!d.items.length) return `<article class="dayblock ${opts.past ? "past" : ""}" style="opacity:.75"><div class="dayhead"><div style="min-width:0"><div class="row" style="gap:6px">${opts.showGroup ? `<span class="chip grp">${esc(g.kod || g.nama)}</span>` : ""}<h3>${esc(dayLabel(d))}</h3>${whereChip(d.where)}${opts.today ? '<span class="chip ok">Today</span>' : ""}</div><div class="sub">${fmtD(date)}</div></div></div><div style="font-size:.88rem;color:var(--muted)">${esc(d.hiddenWhy || "")} Nothing for the ${cityName()} team today.</div></article>`;
   const sentAt = prog(g.id).sent["d" + n];
   const doneN = d.items.filter((_, i) => isDone(g.id, n, i)).length;
   const hotel = hotelFor(g, d.where); const key = g.id + ":" + n; const msgs = groupMsgs(g, n);
@@ -3827,13 +3833,15 @@ document.addEventListener("submit", async e => {
   S.skipPreserve = true;
   if (e.target.id === "dayForm") {
     const g = gById(e.target.dataset.g); const n = +e.target.dataset.n; if (!g) return;
-    const items = S.editDraft.filter(x => (x.a || "").trim()).map(x => { const o = { t: x.t || "", a: x.a.trim(), tr: (x.tr || "").trim() || "—" }; if (x.k) o.k = x.k; if ((x.d || "").trim()) o.d = x.d.trim(); return o; });
+    const items = S.editDraft.filter(x => (x.a || "").trim()).map(x => { const o = { t: x.t || "", a: x.a.trim(), tr: (x.tr || "").trim() || "—" }; if (x.k) o.k = x.k; if ((x.d || "").trim()) o.d = x.d.trim(); if (x.m != null) o.m = x.m; return o; });
+    const cur = tplOf(g); const oldItems = cur[n].items; const whole = tplBase(g, true);
+    if (S.city !== "MD") items.push(...whole[n].items.filter(x => x.m != null).map(x => ({ ...x })));
+    else if (cur[n].where === "MD") { let m = Math.max(99, ...items.map(x => x.m ?? 0)); items.forEach(x => { if (x.m == null && !oldItems.some(o => o.m == null && o.a === x.a)) x.m = ++m; }); }
     items.sort((a, b) => (a.t || "99").localeCompare(b.t || "99"));
-    const cur = tplOf(g); const oldItems = cur[n].items;
-    const sched = cur.map((d, k) => ({ ...d, lbl: dayLabel(d), items: (k === n ? items : d.items.filter(x => !x.x)).map(x => ({ ...x })), ...(k === n ? { edited: true } : {}) }));
+    const sched = whole.map((d, k) => ({ ...d, lbl: dayLabel(d), items: (k === n ? items : d.items.filter(x => !x.x)).map(x => ({ ...x })), ...(k === n ? { edited: true } : {}) }));
     const p = prog(g.id); const done = { ...p.done };
     oldItems.forEach((_, i) => delete done[pKey(g.id, n, i)]);
-    [...items, ...oldItems.filter(x => x.x)].forEach((it, j) => { const i = oldItems.findIndex((o, oi) => o.a === it.a && p.done[pKey(g.id, n, oi)]); if (i >= 0) done[pKey(g.id, n, j)] = p.done[pKey(g.id, n, i)]; });
+    { const L = [...items, ...oldItems.filter(x => x.x)]; L.forEach((it, j) => { const i = oldItems.findIndex((o, oi) => o.a === it.a && p.done[pKey(g.id, n, oi)]); if (i >= 0) done[itKey(L, n, j)] = p.done[pKey(g.id, n, i)]; }); }
     const { id, ...rest } = g; g.jadual = sched; S.progress[g.id] = { done, sent: p.sent };
     S.editDay = null; S.editDraft = null; S.skipPreserve = true; render();
     await putDoc("groups", id, { ...rest, jadual: sched }); putDoc("progress", id, { done, sent: p.sent });
