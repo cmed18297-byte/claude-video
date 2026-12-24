@@ -2220,7 +2220,7 @@ function viewHome() {
   const hr = +p.hour; const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   const dayKeys = [["sec:1", date], ["sec:2", tmr]];
   const allOpen = homeOpen("pend") && S.groups.every(g => groupDay(g, date) === null || homeOpen("cl:" + date + ":" + g.id)) && S.groups.every(g => groupDay(g, tmr) === null || homeOpen("cl:" + tmr + ":" + g.id));
-  const byG = S.boss || S.homeBy === "group";
+  const byG = S.boss || S.homeBy !== "time";
   const body = d => byG ? checklistCards(d) : sendBar(d) + timeline(d);
   const acct = `<button class="btn small ${S.boss ? "primary" : "ghost"}" data-act="bossView" title="Preview the app the way a boss sees it: view only">${S.boss ? "Exit boss view" : "Boss view"}</button>${window.umrahSignOut && !S.boss ? `<button class="btn small ghost" data-act="signOut">Sign out</button>` : ""}`;
   return `${S.boss ? `<section class="hello"><div><span class="eyebrow">${greet} · Makkah ${p.hour}:${p.minute}</span><h2>${fmtD(date)}</h2></div><div class="row">${acct}</div></section>` : ""}
@@ -2228,7 +2228,7 @@ function viewHome() {
     ${prayerStrip(date)}
     ${isToday && !byG ? nextCard() : ""}
     <section class="row spread hometools">
-      ${S.boss ? "" : `<div class="seg" role="group" aria-label="Show the day by"><button data-act="homeBy" data-v="time" aria-pressed="${!byG}">By time</button><button data-act="homeBy" data-v="group" aria-pressed="${byG}">By group</button></div>`}
+      ${S.boss ? "" : `<div class="seg" role="group" aria-label="Show the day by"><button data-act="homeBy" data-v="group" aria-pressed="${byG}">By group</button><button data-act="homeBy" data-v="time" aria-pressed="${!byG}">By time</button></div>`}
       <div class="datebar">
         <button class="btn small" data-act="hDay" data-d="-1" aria-label="Previous day">‹</button>
         <span class="calbtn"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input type="date" id="homeDate" value="${date}" aria-label="Pick a date"></span>
@@ -3698,7 +3698,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "hDay") { S.homeDate = addDays(S.homeDate || todayStr(), +b.dataset.d); render(); }
   else if (act === "hToday") { S.homeDate = null; render(); }
-  else if (act === "homeBy") { S.homeBy = b.dataset.v; try { localStorage.setItem("umrah-home-by", S.homeBy); } catch (e) {} render(); }
+  else if (act === "homeBy") { S.homeBy = b.dataset.v; try { localStorage.setItem("umrah-home-view", S.homeBy); } catch (e) {} render(); }
   else if (act === "evToggle") { S.openEv = { ...(S.openEv || {}), [b.dataset.k]: !(S.openEv || {})[b.dataset.k] }; render(); }
   else if (act === "msgToggle") { S.openMsg = { ...(S.openMsg || {}), [b.dataset.d]: !(S.openMsg || {})[b.dataset.d] }; render(); }
   else if (act === "evGo") { const k = b.dataset.k; S.openEv = { ...(S.openEv || {}), [k]: true }; setHomeOpen("sec:" + b.dataset.sec, true); render();
@@ -3847,7 +3847,7 @@ document.addEventListener("submit", async e => {
   try { const hm = localStorage.getItem("umrah-ops-harimode"); if (hm) S.hariMode = hm; } catch (e) {}
   try { if (localStorage.getItem("umrah-ops-boss") === "1") setBoss(true, true); } catch (e) {}
   try { S.city = localStorage.getItem("umrah-ops-city") === "MD" ? "MD" : "MK"; } catch (e) { S.city = "MK"; } cityUI();
-  try { S.homeBy = localStorage.getItem("umrah-home-by") || "time"; } catch (e) {}
+  try { S.homeBy = localStorage.getItem("umrah-home-view") || "group"; } catch (e) {}
   try { S.homeUi = JSON.parse(localStorage.getItem("umrah-home-ui") || "{}") || {}; } catch (e) { S.homeUi = {}; }
   const h = location.hash.slice(1); let v = null; try { v = localStorage.getItem("umrah-ops-view"); } catch (e) {}
   S.view = h && VIEWS.includes(h) && h !== "home" ? h : "home"; if (location.hash !== "#" + S.view) history.replaceState(null, "", "#" + S.view);
