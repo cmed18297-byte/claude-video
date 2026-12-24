@@ -1458,6 +1458,32 @@ const TPL_M05B = TPL_MK.map(d =>
     { t: "12:00", a: "Check out of Makkah hotel", d: "Official check-out time. Keep luggage in the lobby until the bus arrives.", tr: "—", k: "out" },
     { t: "15:00", a: "Leave for Madinah (447 km)", tr: "Bus", k: "move" },
     { t: "21:00", a: "Arrive Madinah, hotel check-in", tr: "Bus", k: "in" } ] } : d);
+/* MH 26 DEC 2026: Makkah first 12D/10N, MH 156 in / MH 159 out of Madinah. Tan'eem 30 Dec, Taif 31 Dec.
+   Fri 1 Jan to Madinah: bus 15:00, the 2 pilgrims tagged Train go by car to the station for the 17:00 train. */
+const TPL_M26 = TPL_MK.map(d =>
+  d.day === 4 ? { ...d, items: [ { t: "07:00", a: "Extra umrah (miqat Tan'eem)", tr: "Bus" } ] } :
+  d.day === 5 ? { ...d, items: [ { t: "", a: "Free time / Taif trip", d: "Taif for those who signed up.", tr: "Bus" } ] } :
+  d.day === 6 ? { ...d, items: TPL_M05A.find(x => x.day === 6).items.map(it => /bus to Makkah train station/.test(it.a) ? { ...it, a: "Train passengers: car to Makkah train station", tr: "Sedan car" } : /straight to hotel \(train/.test(it.a) ? { ...it, tr: "Sedan car" } : it) } :
+  d.day === 7 ? { ...d, items: RAUDHAH_1420 } :
+  d.day === 8 ? { ...d, items: [ { t: "07:00", a: "Ziarah inside Masjid Nabawi", d: NABAWI_ZIARAH, tr: "Walk" } ] } :
+  d.day === 9 ? { ...d, items: [ { t: "07:00", a: "Madinah ziarah", d: MADINAH_ZIARAH, tr: "Bus" } ] } :
+  d.day === 10 ? { ...d, items: d.items.map(it => it.t === "17:30" ? { ...it, t: "16:30" } : it) } : d);
+/* FIT with MH 26 DEC (2 pax): Makkah only, 6 nights, rides the MH26 bus until 30 Dec.
+   Fatini flies home 1 Jan 01:10 (leaves the hotel 31 Dec 20:10); Hafidzah flies London both ways. */
+const TPL_M26F = [
+  { day: 0, where: "KL", items: [
+    { t: "14:15", a: "Hafidzah departs London Heathrow", tr: "SV 120", k: "air" },
+    { t: "15:00", a: "Fatini assembles at KLIA Level 5", d: "Same flight as MH26, MH 156 at 19:00. Be in ihram.", tr: "—" },
+    { t: "23:20", a: "Hafidzah lands in Jeddah, waits for the MH26 group", tr: "SV 120", k: "air" },
+    { t: "23:40", a: "Fatini lands in Jeddah with the MH26 group", tr: "MH 156", k: "air" } ] },
+  ...TPL_M26.filter(d => d.day >= 1 && d.day <= 4),
+  { day: 5, where: "MK", items: [
+    { t: "", a: "Free time", tr: "—" },
+    { t: "20:10", a: "Fatini: check out of Makkah hotel, car to Jeddah airport", d: "At the airport by 21:10. Flight MH 157 at 01:10.", tr: "Sedan car", k: "out" } ] },
+  { day: 6, where: "AIR", items: [
+    { t: "01:10", a: "Fatini departs Jeddah for Kuala Lumpur", d: "Lands 15:10.", tr: "MH 157", k: "air" },
+    { t: "10:35", a: "Hafidzah: check out of Makkah hotel, leave for Jeddah airport", d: "Own transport. At the airport by 12:35.", tr: "Own transport", k: "out" },
+    { t: "16:35", a: "Hafidzah departs Jeddah for London", d: "Lands 20:20.", tr: "SV 117", k: "air" } ] } ];
 /* SV 04 DEC 2026, Taif first: most go by bus to Madinah on 11 Dec, the pilgrims tagged Train take the 17:00 Haramain train. */
 const TPL_TFX = TPL_TF.map(d => d.day !== 8 ? d : { ...d, lbl: "Day 8", items: [
   { t: "12:00", a: "Check out of Makkah hotel", d: "Official check-out time. Keep luggage in the lobby until the bus arrives.", tr: "—", k: "out" },
@@ -1572,6 +1598,8 @@ const TEMPLATES = {
   "SV16-CAI": { name: "SV 16 Dec · Cairo & Alexandria + umrah · 14D/12N", desc: "Cairo 3 + Madinah 4 + Makkah 5 nights", anchor: "KLIA assembly date (the night before Day 1)", days: TPL_SV16 },
   "SV09-FIT": { name: "FIT SV 09 Dec · Madinah first · 12D/11N", desc: "Madinah 4 + Makkah 6 + Taif 1 night · bus khas · home from Jeddah 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_SV09F },
   "SV14-FIT": { name: "FIT SV 14 Dec · Madinah first · 14D/12N", desc: "Madinah 4 + Makkah 8 nights · GMC · train to Makkah 18 Dec · home from Jeddah", anchor: "KLIA departure date (Day 1)", days: TPL_SV14F },
+  "MH26": { name: "MH 26 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 31 Dec · bus or train to Madinah 1 Jan · home from Madinah 5 Jan", anchor: "KLIA departure date (Day 1)", days: TPL_M26 },
+  "MH26-FIT": { name: "FIT MH 26 Dec · Makkah only · 7D/6N", desc: "Makkah 6 nights · joins the MH26 bus · Fatini home 1 Jan 01:10, Hafidzah to London 1 Jan 16:35", anchor: "Group's KLIA departure date (Day 1)", days: TPL_M26F },
   "MH24": { name: "MH 24 Dec · Madinah first · 12D/10N", desc: "Madinah 4 + Makkah 6 nights · bus or train to Makkah 28 Dec · home from Jeddah 3 Jan", anchor: "KLIA departure date (Day 1)", days: TPL_M24 },
   "MH20": { name: "MH 20 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 24 Dec · bus or train to Madinah on 26 Dec · home from Madinah", anchor: "KLIA departure date (Day 1)", days: TPL_M20 },
   "MH14": { name: "MH 14 Dec · Makkah first · 12D/10N", desc: "Makkah 6 + Madinah 4 nights · Taif 19 Dec · bus or train to Madinah on 20 Dec", anchor: "KLIA departure date (Day 1)", days: TPL_M14 },
