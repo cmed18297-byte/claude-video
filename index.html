@@ -212,6 +212,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 textarea { min-height: 110px; font-family: var(--f-mono); font-size: .8rem; }
 .hps { display: flex; flex-wrap: wrap; gap: 4px 14px; } .hp b { font-family: var(--f-mono); } .hp small { color: var(--muted); }
 ul.notes { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
+ul.notes.auto { list-style: none; padding-left: 0; gap: 10px; } ul.notes.auto + ul.notes { margin-top: 12px; }
+ul.notes.auto .nk { display: block; font-size: .78rem; font-weight: 600; color: var(--gold); } ul.notes.auto .nk.bad { color: var(--bad); } ul.notes.auto .nk.md { color: var(--md); }
+ul.notes.auto .nr { display: block; } ul.notes.auto .nr small { color: var(--muted); }
+ul.notes.auto .nb { display: inline-block; } .nlink { all: unset; cursor: pointer; padding: 3px 0; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } .nlink:focus-visible { outline: 2px solid var(--mk); outline-offset: 2px; border-radius: 4px; }
 label.f { display: flex; flex-direction: column; gap: 5px; font-size: .72rem; font-weight: 600; color: var(--muted); min-width: 0; }
 
 /* ---- stats ---- */
@@ -2013,6 +2017,30 @@ function displayName(n) { return n.replace(/\s*-\s*(CWBWF|CNBNF|INFANT|STAFF ROO
 // "AHMAD NOOR ZAIMI BIN MOHD AMIN" -> "Ahmad Noor Zaimi": short name for the one-line room list.
 function nickName(n) { return displayName(n).replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p|@)\s.*$/i, "").trim().toLowerCase().replace(/(^|[\s'’.-])([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
 function nameBtn(p) { return `<button class="pname" data-act="person" data-pid="${p.id}">${isFit(p) ? FIT_CHIP : ""}<span class="nm">${esc(displayName(p.nama))}</span>${flagChips(p)}</button>`; }
+/* Notes that fill themselves from the pilgrims' tags: VIP names, demanding pilgrims, who is in business class on the train. */
+const TITLE = /^(YBhg|YBM|YAM|YMM|YB|DSP|ACP|SAC|Dato'?|Datuk|Datin|Tan Sri|Puan Sri|Tun)\b[^.]*/i;
+function autoNotes(g) {
+  const seen = new Set(), vip = [], hard = [], biz = new Map();
+  const allBiz = g.transfer === "train" && /business/i.test(g.trainNota || "");
+  people().forEach(p => {
+    if (p.groupId !== g.id) return; const key = normName(displayName(p.nama)); if (seen.has(key)) return; seen.add(key);
+    const j = S.jemaah[p.id] || {}, f = j.flags || {}, nota = j.nota || "", title = (nota.match(TITLE) || [""])[0].trim();
+    const nm = nickName(p.nama.replace(/\s+\/\s.*$/, "")); const link = `<button type="button" class="nlink" data-act="person" data-pid="${p.id}">${esc(nm)}</button>`;
+    if (f.vvip !== false && (title || pflags(p).some(x => x.k === "vvip"))) {
+      const r = p.rooms.find(r => r.bandar === cityName()) || p.rooms[0]; const sub = [title, r && hotelShort(r.hotel)].filter(Boolean).join(" · ");
+      vip.push(`<span class="nr">${link}${sub ? ` <small>${esc(sub)}</small>` : ""}</span>`);
+    }
+    if (f.cerewet) { const why = nota.replace(/(On the Haramain train booking|Train \d)[^.]*\.?/g, "").trim(); hard.push(`<span class="nr">${link}${why ? ` <small>${esc(why)}</small>` : ""}</span>`); }
+    if (!allBiz && f.train && (j.trainClass || (/business/i.test(nota) ? "business" : "")) === "business") {
+      const m = nota.match(/coach (\d+) seat (\d+)/i); const c = m ? +m[1] : 0; if (!biz.has(c)) biz.set(c, []); biz.get(c).push([m ? +m[2] : 0, link]);
+    }
+  });
+  const nBiz = [...biz.values()].reduce((a, v) => a + v.length, 0);
+  const row = (cls, t, body) => `<li><span class="nk ${cls}">${t}</span>${body}</li>`;
+  return [vip.length && row("", "VIP", vip.join("")), hard.length && row("bad", "Demanding", hard.join("")),
+    allBiz ? row("md", "Business class train", '<span class="nr">Everyone in the group</span>') : nBiz && row("md", `Business class train · ${nBiz}`,
+      [...biz].sort((a, b) => a[0] - b[0]).map(([c, v]) => `<span class="nr">${c ? `<small>Coach ${c}:</small> ` : ""}${v.sort((a, b) => a[0] - b[0]).map(([st, l], i, A) => `<span class="nb">${l}${st ? ` <small>${st}</small>` : ""}${i < A.length - 1 ? "," : ""}</span>`).join(" ")}</span>`).join(""))].filter(Boolean).join("");
+}
 function mealOf(r) {
   const t = ((r.pelan || "") + " " + (r.conf || "")).toUpperCase(); const out = [];
   if (r.jenis === "Staff") return out;
@@ -2696,7 +2724,7 @@ function viewGroup() {
         <dt>Leader</dt><dd>${esc(g.ketua || "—")}${g.telKetua ? ` · <span class="mono">${esc(g.telKetua)}</span>` : ""}</dd>
         <dt>Mutawwif</dt><dd>${esc(g.mutawwif || "—")}${g.telMutawwif ? ` · <span class="mono">${esc(g.telMutawwif)}</span>` : ""}</dd>
         ${g.bas ? `<dt>Bus</dt><dd>${esc(g.bas)}</dd>` : ""}
-        ${g.catatan ? `<dt>Notes</dt><dd><ul class="notes">${g.catatan.split(/\n+/).filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join("")}</ul></dd>` : ""}
+        ${(a => a || g.catatan ? `<dt>Notes</dt><dd>${a ? `<ul class="notes auto">${a}</ul>` : ""}${g.catatan ? `<ul class="notes">${g.catatan.split(/\n+/).filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join("")}</ul>` : ""}</dd>` : "")(autoNotes(g))}
       </dl>
       <div><div class="row spread" style="font-size:.72rem;color:var(--muted)"><span>Activities done · ${sentN}/${T.length} schedules sent</span><span class="mono">${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div></div>
       <div class="row"><button class="btn small primary" data-act="checklist" data-id="${g.id}" ${g.tarikh ? "" : "disabled"}>Daily checklist</button>
@@ -3869,6 +3897,7 @@ document.addEventListener("submit", async e => {
     const id = e.target.dataset.pid; const p = people().get(id); if (!p) return;
     const flags = {}; e.target.querySelectorAll("[data-act=toggleFlag]").forEach(x => { flags[x.dataset.f] = x.getAttribute("aria-pressed") === "true"; });
     const doc = { groupId: p.groupId, nama: p.nama, flags, gambar: S.jemaah[id]?.gambar || [], nota: (fd.nota || "").trim(), appt: flags.hospital ? { tarikh: fd.tarikh || "", masa: fd.masa || "", tempat: (fd.tempat || "").trim() } : null, kemaskini: new Date().toISOString() };
+    if (S.jemaah[id]?.trainClass) doc.trainClass = S.jemaah[id].trainClass;
     S.jemaah[id] = { ...doc, id }; S.sheet = null; render(); putDoc("jemaah", id, doc); toast("Saved " + displayName(p.nama));
     return;
   }
