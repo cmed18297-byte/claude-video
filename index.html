@@ -213,7 +213,7 @@ textarea { min-height: 110px; font-family: var(--f-mono); font-size: .8rem; }
 .hps { display: flex; flex-wrap: wrap; gap: 4px 14px; } .hp b { font-family: var(--f-mono); } .hp small { color: var(--muted); }
 ul.notes { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
 ul.notes.auto { list-style: none; padding-left: 0; gap: 10px; } ul.notes.auto + ul.notes { margin-top: 12px; }
-ul.notes.auto .nk { display: block; font-size: .78rem; font-weight: 600; color: var(--gold); } ul.notes.auto .nk.bad { color: var(--bad); } ul.notes.auto .nk.md { color: var(--md); }
+ul.notes.auto .nk { display: block; font-size: .78rem; font-weight: 600; color: var(--gold); } ul.notes.auto .nk.bad { color: var(--bad); } ul.notes.auto .nk.md { color: var(--md); } ul.notes.auto .nk.warn { color: var(--warn); } ul.notes.auto .nk.mk { color: var(--mk); }
 ul.notes.auto .nr { display: block; } ul.notes.auto .nr small { color: var(--muted); }
 ul.notes.auto .nb { display: inline-block; } .nlink { all: unset; cursor: pointer; padding: 3px 0; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } .nlink:focus-visible { outline: 2px solid var(--mk); outline-offset: 2px; border-radius: 4px; }
 label.f { display: flex; flex-direction: column; gap: 5px; font-size: .72rem; font-weight: 600; color: var(--muted); min-width: 0; }
@@ -1971,6 +1971,7 @@ const FLAGS = [
   { k: "fit", l: "FIT (VIP)", s: "FIT" },
   { k: "oku", l: "Special needs", s: "OKU" }, { k: "vvip", l: "VVIP", s: "VVIP" }, { k: "wheelchair", l: "Wheelchair", s: "Wheelchair" },
   { k: "klinik", l: "Clinic visit", s: "Clinic" }, { k: "hospital", l: "Hospital appointment", s: "Hospital" }, { k: "cerewet", l: "Demanding", s: "Demanding" }, { k: "train", l: "Takes the train", s: "Train" },
+  { k: "solo", l: "Travelling alone", s: "Alone" }, { k: "regular", l: "Regular pilgrim", s: "Regular" },
 ];
 function normName(n) { return String(n || "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function hashStr(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -2017,13 +2018,14 @@ function displayName(n) { return n.replace(/\s*-\s*(CWBWF|CNBNF|INFANT|STAFF ROO
 // "AHMAD NOOR ZAIMI BIN MOHD AMIN" -> "Ahmad Noor Zaimi": short name for the one-line room list.
 function nickName(n) { return displayName(n).replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+(bin|binti|bte|bt\.?|b\.|a\/l|a\/p|@)\s.*$/i, "").trim().toLowerCase().replace(/(^|[\s'’.-])([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
 function nameBtn(p) { return `<button class="pname" data-act="person" data-pid="${p.id}">${isFit(p) ? FIT_CHIP : ""}<span class="nm">${esc(displayName(p.nama))}</span>${flagChips(p)}</button>`; }
-/* Notes that fill themselves from the pilgrims' tags: VIP names, demanding pilgrims, who is in business class on the train. */
+/* Notes that fill themselves from the pilgrims' tags and details: VIP, demanding, health, food, room requests, age,
+   travelling alone, regular pilgrims, and who is in business class on the train. */
 const TITLE = /^(YBhg|YBM|YAM|YMM|YB|DSP|ACP|SAC|Dato'?|Datuk|Datin|Tan Sri|Puan Sri|Tun)\b[^.]*/i;
 function autoNotes(g) {
-  const seen = new Set(), vip = [], hard = [], biz = new Map();
+  const seen = new Set(), vip = [], hard = [], ill = [], food = [], room = [], old = [], kid = [], solo = [], reg = [], biz = new Map();
   const allBiz = g.transfer === "train" && /business/i.test(g.trainNota || "");
   people().forEach(p => {
-    if (p.groupId !== g.id) return; const key = normName(displayName(p.nama)); if (seen.has(key)) return; seen.add(key);
+    if (p.groupId !== g.id) return; const key = normName(displayName(p.nama).replace(/\(.*?\)/g, "")); if (seen.has(key)) return; seen.add(key);
     const j = S.jemaah[p.id] || {}, f = j.flags || {}, nota = j.nota || "", title = (nota.match(TITLE) || [""])[0].trim();
     const nm = nickName(p.nama.replace(/\s+\/\s.*$/, "")); const link = `<button type="button" class="nlink" data-act="person" data-pid="${p.id}">${esc(nm)}</button>`;
     if (f.vvip !== false && (title || pflags(p).some(x => x.k === "vvip"))) {
@@ -2031,13 +2033,29 @@ function autoNotes(g) {
       vip.push(`<span class="nr">${link}${sub ? ` <small>${esc(sub)}</small>` : ""}</span>`);
     }
     if (f.cerewet) { const why = nota.replace(/(On the Haramain train booking|Train \d)[^.]*\.?/g, "").trim(); hard.push(`<span class="nr">${link}${why ? ` <small>${esc(why)}</small>` : ""}</span>`); }
+    const line = t => `<span class="nr">${link}${t ? ` <small>${esc(t)}</small>` : ""}</span>`;
+    const sick = ["wheelchair", "oku", "klinik", "hospital"].filter(k => f[k]).map(k => FLAGS.find(x => x.k === k).l).join(", ");
+    if (j.sihat || sick) ill.push(line(j.sihat || sick));
+    if (j.makan) food.push(line(j.makan));
+    if (j.minta) room.push(line(j.minta));
+    if (j.umur >= 70) old.push([-j.umur, link, j.umur]); else if (j.umur && j.umur <= 12) kid.push([j.umur, link, j.umur]); else if (autoFlags(p).includes("child")) kid.push([99, link, ""]);
+    if (f.solo) solo.push([0, link, ""]); if (f.regular) reg.push([0, link, ""]);
     if (!allBiz && f.train && (j.trainClass || (/business/i.test(nota) ? "business" : "")) === "business") {
       const m = nota.match(/coach (\d+) seat (\d+)/i); const c = m ? +m[1] : 0; if (!biz.has(c)) biz.set(c, []); biz.get(c).push([m ? +m[2] : 0, link]);
     }
   });
   const nBiz = [...biz.values()].reduce((a, v) => a + v.length, 0);
+  const names = v => `<span class="nr">${v.sort((a, b) => a[0] - b[0]).map(([, l, x], i) => `<span class="nb">${l}${x ? ` <small>${x}</small>` : ""}${i < v.length - 1 ? "," : ""}</span>`).join(" ")}</span>`;
+  // Breakfast only, from the rooming list: one name per room, with how many share it
+  ["Makkah", "Madinah"].forEach(c => {
+    const rs = cityRooms(g, c).filter(r => r.jenis !== "Staff" && /\bBB\b|BREAKFAST/i.test(r.pelan || "")).map(r => (r.penghuni || "").split(/;\s*/).filter(Boolean)).filter(v => v.length); if (!rs.length) return;
+    food.push(`<span class="nr"><small>Breakfast only in ${c}, ${rs.reduce((a, v) => a + v.length, 0)} pax:</small> ${rs.map((v, i) => `<span class="nb">${esc(nickName(v[0].replace(/\s+\/\s.*$/, "")))}${v.length > 1 ? ` <small>+${v.length - 1}</small>` : ""}${i < rs.length - 1 ? "," : ""}</span>`).join(" ")}</span>`);
+  });
   const row = (cls, t, body) => `<li><span class="nk ${cls}">${t}</span>${body}</li>`;
   return [vip.length && row("", "VIP", vip.join("")), hard.length && row("bad", "Demanding", hard.join("")),
+    ill.length && row("bad", `Health · ${ill.length}`, ill.join("")), food.length && row("warn", "Food", food.join("")), room.length && row("mk", "Room requests", room.join("")),
+    old.length && row("mk", `Aged 70+ · ${old.length}`, names(old)), kid.length && row("mk", `Children · ${kid.length}`, names(kid)),
+    solo.length && row("mk", `Travelling alone · ${solo.length}`, names(solo)), reg.length && row("mk", `Regular pilgrims · ${reg.length}`, names(reg)),
     allBiz ? row("md", "Business class train", '<span class="nr">Everyone in the group</span>') : nBiz && row("md", `Business class train · ${nBiz}`,
       [...biz].sort((a, b) => a[0] - b[0]).map(([c, v]) => `<span class="nr">${c ? `<small>Coach ${c}:</small> ` : ""}${v.sort((a, b) => a[0] - b[0]).map(([st, l], i, A) => `<span class="nb">${l}${st ? ` <small>${st}</small>` : ""}${i < A.length - 1 ? "," : ""}</span>`).join(" ")}</span>`).join(""))].filter(Boolean).join("");
 }
@@ -2794,7 +2812,7 @@ function viewBilik() {
   const kindsOf = new Map(base.map(r => [r.id, roomKinds(r)]));
   const QF = {
     m: [["Full board", "Full board", "ok"], ["Breakfast only", "Breakfast only", "warn"]],
-    f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"]],
+    f: [["fit", "FIT", "gold"], ["vvip", "VVIP", "gold"], ["wheelchair", "Wheelchair", "air"], ["oku", "Special needs", "md"], ["klinik", "Clinic", "warn"], ["hospital", "Hospital", "bad"], ["cerewet", "Demanding", "bad"], ["train", "Train", "md"], ["child", "Child", "ok"], ["solo", "Alone", "air"], ["regular", "Regular", "ok"]],
   };
   const test = { m: (r, v) => mealOf(r).some(([, l]) => l === v), f: (r, v) => kindsOf.get(r.id)?.has(v), s: (r, v) => (r.status || "kosong") === v, n: r => !r.bilik };
   const passes = (r, skip) => Object.keys(QF).every(k => k === skip || !F[k] || test[k](r, F[k]));
@@ -3323,6 +3341,12 @@ function personSheet(id) {
       <label class="f" for="pa-d">Appointment date<input type="date" id="pa-d" name="tarikh" value="${esc(ap.tarikh || "")}"></label>
       <label class="f" for="pa-t">Time<input type="time" id="pa-t" name="masa" value="${esc(ap.masa || "")}"></label>
       <label class="f" for="pa-p" style="grid-column:1/-1">Hospital / clinic<input id="pa-p" name="tempat" value="${esc(ap.tempat || "")}" placeholder="e.g. King Abdullah Medical City"></label>
+    </div>
+    <div class="grid2">
+      <label class="f" for="pa-h" style="grid-column:1/-1">Health<input id="pa-h" name="sihat" value="${esc(doc.sihat || "")}" placeholder="e.g. Wheelchair at the airport"></label>
+      <label class="f" for="pa-m" style="grid-column:1/-1">Food<input id="pa-m" name="makan" value="${esc(doc.makan || "")}" placeholder="e.g. No spicy food"></label>
+      <label class="f" for="pa-r">Room request<input id="pa-r" name="minta" value="${esc(doc.minta || "")}" placeholder="e.g. Next to parents"></label>
+      <label class="f" for="pa-u">Age<input type="number" id="pa-u" name="umur" min="0" max="120" inputmode="numeric" value="${esc(doc.umur || "")}"></label>
     </div>
     <div><span class="eyebrow">Photos & remarks</span><div id="photoBox" style="margin-top:8px;display:flex;flex-direction:column;gap:10px">${photosHtml(id)}</div></div>
     <label class="f" for="pa-n">Notes for staff<textarea id="pa-n" name="nota" class="ta-plain" placeholder="e.g. Diabetic, insulin in room fridge. Prefers ground-floor lift.">${esc(doc.nota || "")}</textarea></label>
@@ -3896,8 +3920,8 @@ document.addEventListener("submit", async e => {
   if (e.target.id === "personForm") {
     const id = e.target.dataset.pid; const p = people().get(id); if (!p) return;
     const flags = {}; e.target.querySelectorAll("[data-act=toggleFlag]").forEach(x => { flags[x.dataset.f] = x.getAttribute("aria-pressed") === "true"; });
-    const doc = { groupId: p.groupId, nama: p.nama, flags, gambar: S.jemaah[id]?.gambar || [], nota: (fd.nota || "").trim(), appt: flags.hospital ? { tarikh: fd.tarikh || "", masa: fd.masa || "", tempat: (fd.tempat || "").trim() } : null, kemaskini: new Date().toISOString() };
-    if (S.jemaah[id]?.trainClass) doc.trainClass = S.jemaah[id].trainClass;
+    const { id: _i, ...old } = S.jemaah[id] || {}; const t = k => (fd[k] || "").trim();
+    const doc = { ...old, sihat: t("sihat"), makan: t("makan"), minta: t("minta"), umur: +fd.umur || null, groupId: p.groupId, nama: p.nama, flags, gambar: S.jemaah[id]?.gambar || [], nota: (fd.nota || "").trim(), appt: flags.hospital ? { tarikh: fd.tarikh || "", masa: fd.masa || "", tempat: (fd.tempat || "").trim() } : null, kemaskini: new Date().toISOString() };
     S.jemaah[id] = { ...doc, id }; S.sheet = null; render(); putDoc("jemaah", id, doc); toast("Saved " + displayName(p.nama));
     return;
   }
