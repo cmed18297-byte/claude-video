@@ -42,6 +42,8 @@ img { max-width: 100%; }
 .pbwide .wbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pbwide .pkey { gap: 4px 12px; font-size: .7rem; }
 .pbwide .pb-wrap { max-height: none; border-radius: 10px; } .pbwide .pb thead th { min-width: 82px; padding: 4px 3px; } .pbwide .pb thead .dt { min-width: 58px; } .pbwide .pb thead .sl { min-width: 46px; } .pbwide .pb thead span { display: block; margin-inline: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; line-height: 1.3; }
 .pbwide .sb { height: 25px; margin: 2px 0; font-size: .66rem; line-height: 1; } .pbwide .pb .sl span { height: 25px; margin: 2px 0; } .pbwide .mvc { min-height: 54px; margin: 2px 0; font-size: .7rem; } .pbwide .pb td { padding: 1px 3px; } .pbwide .pb td.r { padding-left: 9px; }
+.fj i { font-style: normal; white-space: nowrap; } .fj { display: block; margin: 3px -3px 0; font-size: .68rem; line-height: 1.3; font-weight: 500; } .fj b { display: block; font: 700 .68rem/1.3 var(--f-mono); } .fj span { display: block; font-variant-numeric: tabular-nums; } .fj em { font-style: normal; white-space: nowrap; }
+.pbwide .fj { font-size: .62rem; line-height: 1.2; margin-top: 2px; letter-spacing: -.01em; } .pbwide .fj b { font-size: .62rem; line-height: 1.2; }
 body.wide { overflow: hidden; }
 body.rot { position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; margin: 0; transform-origin: 0 0; transform: rotate(90deg); }
 body.rot .pbwide { padding-top: 6px; padding-left: max(8px, env(safe-area-inset-top, 0px)); padding-right: max(8px, env(safe-area-inset-bottom, 0px)); }
@@ -3214,6 +3216,31 @@ function ustazCard(g, plan) {
 /* One group on one date for the board: a travel / Madinah block, or a morning and an afternoon slot
    with { k: free | tight | book | busy, t: short words, why }. "Kakiah saja" = the museum would run into a briefing. */
 const cityKey = w => ({ MK: "mk", MD: "md", TF: "tf", AIR: "air", KL: "air" })[w] || "ot";
+/* Flights read from the itinerary: legs less than 10 hours apart are one journey (EK 343 / EK 805 = KUL to JED).
+   dn / an = itinerary day of departure and arrival; who = only for FIT items that name the pilgrim. */
+const PORTS = [[/Jeddah/i, "JED"], [/Madinah/i, "MED"], [/Kuala Lumpur|KLIA/i, "KUL"], [/Dubai/i, "DXB"], [/Johor/i, "JHB"], [/London|Heathrow/i, "LHR"], [/Istanbul/i, "IST"], [/Cairo/i, "CAI"], [/Amman/i, "AMM"]];
+const portOf = t => (PORTS.find(([r]) => r.test(t || "")) || [])[1] || "";
+function journeysOf(T) {
+  const legs = [], min = (n, t) => n * 1440 + +t.slice(0, 2) * 60 + +t.slice(3); let at = "";
+  T.forEach((d, n) => (d.items || []).forEach(it => {
+    if (/^At .*Airport/.test(it.a)) at = /Prince Mohammed|Madinah/.test(it.a) ? "MED" : "JED";
+    const dep = it.a.match(/^(?:(.+?) )?departs?\b(.*)$/i), arr = it.a.match(/^(?:(.+?) )?(?:arrives?|lands)\b/i);
+    if (dep && it.t && /^[A-Z]{2} ?\d+$/.test(it.tr || "")) {
+      const [a, b] = dep[2].split(/\bfor\b/), land = (it.d || "").match(/Lands (\d\d:\d\d)/), last = T.slice(0, n).map(x => x.where).filter(w => w === "MK" || w === "MD").pop();
+      const l = { who: dep[1] || "", no: it.tr, dn: n, dt: it.t, from: portOf(a) || at || (last === "MD" ? "MED" : last ? "JED" : "KUL"), to: portOf(b) }; if (land) { l.at = land[1]; l.an = land[1] < it.t ? n + 1 : n; } legs.push(l);
+    } else if (arr && it.t) {
+      const l = legs.filter(x => !x.at && x.who === (arr[1] || "") && min(n, it.t) - min(x.dn, x.dt) < 1440).pop(); if (l && (it.k === "air" || portOf(it.a) === l.to)) { l.at = it.t; l.an = n; l.to = l.to || portOf(it.a); }
+    }
+  }));
+  return legs.filter(l => l.at && l.to).reduce((o, l) => { const p = o.find(x => x.who === l.who && x.to === l.from && min(l.dn, l.dt) - min(x.an, x.at) < 600 && min(l.dn, l.dt) >= min(x.an, x.at));
+    if (p) { p.no += " / " + l.no; p.an = l.an; p.at = l.at; p.to = l.to; } else o.push({ ...l }); return o; }, []).map(j => ({ ...j, home: /KUL|JHB|LHR|AMM/.test(j.to) }));
+}
+function cellFlights(g, n, date) {
+  const T = (TEMPLATES[g.pakej] || TEMPLATES["MH-MK"]).days; if (!T[n]) return ""; // the uncut itinerary: the group's own list leaves out KLIA and transit
+  const away = T[n].where === "AIR" || T[n].where === "KL", on = (l, k, t) => `<i>${l} ${t}</i>${k === n ? "" : ` <em>(${fmtShort(addDays(date, k - n))})</em>`}`;
+  return journeysOf(T).filter(j => n >= j.dn - 1 && n <= j.an && (away || (!j.home && n === j.an)))
+    .map(j => `<span class="fj"><b>${j.who ? `<i>${esc(j.who)}</i> ` : ""}${j.no.split(" / ").map(x => `<i>${esc(x)}</i>`).join(" / ")}</b><span>${on("Dep " + j.from, j.dn, j.dt)}</span><span>${on("Arr " + j.to, j.an, j.at)}</span></span>`).join("");
+}
 function cellInfo(g, date) {
   const n = groupDay(g, date); if (n === null) return null;
   const T = tplOf(g), d = T[n], prev = T[n - 1]; const w = d.where, pw = prev && prev.where;
@@ -3223,7 +3250,7 @@ function cellInfo(g, date) {
     if (!t) { t = sm; sm = ""; }
     if (w === "MK") briefOn(g, n).forEach(b => { sm = (sm ? sm + ", " : "") + briefLow(b); });
     const quiet = !t; if (!t) t = w === "MD" ? "Madinah" : w === "TF" ? "Taif" : w === "CAI" ? "Cairo" : w === "IST" ? "Istanbul" : "Flight";
-    return { move: true, quiet, t, sm, c: cityKey(w) };
+    return { move: true, quiet, t, sm, c: cityKey(w), fj: cellFlights(g, n, date) };
   }
   const codes = dayCodes(d), brs = briefOn(g, n); const o = { slots: {} };
   ["am", "pm"].forEach(s => {
@@ -3238,7 +3265,7 @@ function cellInfo(g, date) {
 }
 function boardCell(g, date) {
   const c = cellInfo(g, date); if (!c) return "<td></td>";
-  if (c.move) return `<td class="r r-${c.c}"><div class="mvc c-${c.c} ${c.quiet ? "q" : ""}">${c.t}${c.sm ? `<small>${c.sm}</small>` : ""}</div></td>`;
+  if (c.move) return `<td class="r r-${c.c}"><div class="mvc c-${c.c} ${c.quiet ? "q" : ""}">${c.t}${c.sm ? `<small>${c.sm}</small>` : ""}${c.fj || ""}</div></td>`;
   return `<td class="r r-mk">${["am", "pm"].map(s => { const x = c.slots[s], L = `${g.kod}, ${hariTarikh(date)} ${SLOT_L[s].toLowerCase()}: ${x.why}`;
     return `<button class="sb is-${x.k}" data-act="slotOpen" data-g="${g.id}" data-d="${date}" data-s="${s}" ${x.only ? 'data-p="kakiah"' : ""} title="${esc(L)}" aria-label="${esc(L)}">${x.t}</button>`; }).join("")}</td>`;
 }
@@ -3278,7 +3305,7 @@ function viewPapan() {
   const legend = `<div class="pkey">${key("free", "Kosong")}${key("tight", "Busy, tapi masih boleh")}${key("busy", "Tak boleh")}${key("book", "Program dah simpan")}</div>`;
   const table = `<div class="pb-wrap" id="pbWrap"><table class="pb"><thead><tr><th class="dt">Tarikh</th><th class="sl"></th>${gs.map(g => `<th scope="col"><b>${esc(g.kod || "")}</b><span>${esc(ketuaFirst(g))}</span><span>${paxTotal(g, "MK")} orang</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   if (pbWide()) return `<section class="pbwide" aria-label="Jadual landscape"><div class="wbar">${legend}<button class="btn small" data-act="pbLand" data-v="0">Tutup</button></div>${table}</section>`;
-  return head + `<section style="display:grid;gap:10px;min-width:0"><div class="row spread"><h2 style="font-size:1rem">Jadual ikut group</h2><button class="btn small primary landbtn" data-act="pbLand" data-v="1">Landscape</button></div><div><div style="font-size:.8rem;color:var(--muted)">Tekan petak untuk tambah Kakiah atau Muzium Wahyu. Setiap group ditunjuk sampai hari keluar Mekah.</div></div>
+  return head + `<section style="display:grid;gap:10px;min-width:0"><div class="row spread"><h2 style="font-size:1rem">Jadual ikut group</h2><button class="btn small primary landbtn" data-act="pbLand" data-v="1">Landscape</button></div><div><div style="font-size:.8rem;color:var(--muted)">Tekan petak untuk tambah Kakiah atau Muzium Wahyu. Setiap group ditunjuk sampai hari keluar Mekah. Masa flight ikut waktu tempatan.</div></div>
       ${legend}${table}</section>`;
 }
 function ketuaFirst(g) { return ketuaShort(g).replace(/^(Ustaz|Ust|Encik|En\.?|Puan|Pn\.?)\s+/i, "").replace(/^(Haji|Hj\.?|Hajah|Hjh\.?)\s+/i, "").replace(/^(Mohamad|Mohd|Muhamad|Muhammad|Ahmad)\s+(?=\S)/i, ""); }
