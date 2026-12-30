@@ -4,7 +4,7 @@
 (function () {
   const cfg = window.UMRAH_CONFIG || {};
   const configured = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
-  const CACHE_KEY = "umrah-cache-v1", QUEUE_KEY = "umrah-queue-v1", RESCUE_KEY = "umrah-rescued-v1";
+  const CACHE_KEY = "umrah-cache-v1", QUEUE_KEY = "umrah-queue-v1", RESCUE_KEY = "umrah-rescued-v1", URL_KEY = "umrah-photo-urls-v1";
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -12,7 +12,16 @@
 
   /* ---------- service worker + install prompt ---------- */
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    /* An installed app that is only sent to the background never loads a new version by itself. So look for one
+       whenever it comes back to the screen (and every 10 minutes), then reload once nobody is in the middle of something. */
+    let reg = null, stale = false, lastLook = 0; const hadOld = !!navigator.serviceWorker.controller;
+    const busy = () => { const a = document.activeElement; let open = false; try { open = !!(S.sheet || S.lightbox || S.editDraft); } catch (e) {} return open || !!document.querySelector("#login form") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+    const swap = () => { if (stale && !busy()) { stale = false; location.reload(); } };
+    const look = () => { swap(); if (reg && navigator.onLine && Date.now() - lastLook > 30000) { lastLook = Date.now(); reg.update().catch(() => {}); } };
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadOld) { stale = true; swap(); } });
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(r => { reg = r; lastLook = Date.now(); }).catch(() => {}));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") look(); });
+    window.addEventListener("focus", look); setInterval(swap, 5000); setInterval(look, 600000);
   }
   let deferredInstall = null;
   const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -64,7 +73,7 @@
       session = data.session; el.remove(); authResolve();
     };
   }
-  window.umrahSignOut = async () => { await sb.auth.signOut().catch(() => {}); ls.set(CACHE_KEY, {}); ls.set(QUEUE_KEY, []); location.reload(); };
+  window.umrahSignOut = async () => { await sb.auth.signOut().catch(() => {}); ls.set(CACHE_KEY, {}); ls.set(QUEUE_KEY, []); ls.set(URL_KEY, {}); location.reload(); };
   sb.auth.getSession().then(({ data }) => {
     session = data && data.session;
     if (session) authResolve();
@@ -102,7 +111,7 @@
   async function fetchAll() {
     const fresh = {}; let from = 0;
     for (;;) {
-      const { data, error } = await sb.from("docs").select("collection,id,data").range(from, from + 999);
+      const { data, error } = await sb.from("docs").select("collection,id,data").order("collection").order("id").range(from, from + 999);
       if (error) throw error;
       data.forEach(r => { (fresh[r.collection] = fresh[r.collection] || {})[r.id] = r.data; });
       if (data.length < 1000) break; from += 1000;
@@ -213,19 +222,28 @@
   };
 
   /* ---------- photos (private bucket, signed links) ---------- */
-  const urls = {}, pendingUrl = {};
+  // Links are asked for in one batch and kept for 6 of their 7 days, so a photo is downloaded once, not on every visit.
+  const saved = ls.get(URL_KEY, {}), urls = {}, waiting = {}; let urlT = null;
+  Object.entries(saved).forEach(([k, v]) => { if (v && v.t > Date.now()) urls[k] = v.u; else delete saved[k]; });
+  async function signBatch() {
+    urlT = null; const paths = Object.keys(waiting).filter(p => !waiting[p].busy).slice(0, 200); if (!paths.length) return;
+    paths.forEach(p => { waiting[p].busy = true; });
+    let rows = []; try { rows = (await sb.storage.from("photos").createSignedUrls(paths, 60 * 60 * 24 * 7)).data || []; } catch (e) {}
+    rows.forEach(r => { if (r.signedUrl) { urls[r.path] = r.signedUrl; saved[r.path] = { u: r.signedUrl, t: Date.now() + 864e5 * 6 }; } });
+    ls.set(URL_KEY, saved);
+    paths.forEach(p => { const cb = waiting[p].cb; delete waiting[p]; if (urls[p] && cb) cb(); });
+    if (Object.keys(waiting).length) urlT = setTimeout(signBatch, 30);
+  }
   window.umrahPhotoUrl = (path, onReady) => {
     if (urls[path]) return urls[path];
-    if (!pendingUrl[path]) {
-      pendingUrl[path] = sb.storage.from("photos").createSignedUrl(path, 60 * 60 * 24 * 7).then(({ data }) => { if (data && data.signedUrl) { urls[path] = data.signedUrl; onReady && onReady(); } }).finally(() => { delete pendingUrl[path]; });
-    }
+    if (!waiting[path]) { waiting[path] = { cb: onReady }; if (!urlT) urlT = setTimeout(signBatch, 30); }
     return "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
   };
   const assets = {
     async upload(blob) {
       const ext = (blob.type || "image/jpeg").split("/")[1].replace("jpeg", "jpg");
       const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)) + "." + ext;
-      const { error } = await sb.storage.from("photos").upload(path, blob, { contentType: blob.type || "image/jpeg" });
+      const { error } = await sb.storage.from("photos").upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "604800" });
       if (error) throw { code: /size|large/i.test(error.message) ? "too_large" : "unavailable", message: error.message };
       return { id: path, url: "" };
     },

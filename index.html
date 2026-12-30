@@ -430,6 +430,7 @@ button.dayhead[aria-expanded="true"] .rchev { transform: rotate(180deg); }
 /* ---- photos ---- */
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .face { all: unset; box-sizing: border-box; flex: none; width: 44px; height: 54px; border-radius: 8px; overflow: hidden; background: var(--sunk); display: grid; place-items: center; cursor: pointer; } .face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; } .face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.faces { display: flex; flex-wrap: wrap; gap: 4px; flex: none; } .face.sm { width: 32px; height: 40px; border-radius: 6px; cursor: inherit; }
 .pface { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; }
 .face.none { cursor: default; font: 600 .95rem/1 var(--f-body); color: var(--muted); } .face.big { width: 88px; height: 110px; border-radius: 10px; }
 .ph { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -2035,6 +2036,11 @@ function faceHtml(p, big) {
   const ph = S.jemaah[p.id].gambar[i];
   return `<button type="button" class="${cls}" data-act="openPhoto" data-pid="${p.id}" data-i="${i}" aria-label="Photo of ${esc(nm)}"><img data-face="${esc(ph.id)}" src="${esc(blobUrl(ph))}" alt=""></button>`;
 }
+/* Small faces on a closed room row, so photos show without opening the room. */
+function facesRow(ppl) {
+  const w = ppl.filter(p => faceIdx(p.id) >= 0); if (!w.length) return "";
+  return `<span class="faces">${w.map(p => { const ph = S.jemaah[p.id].gambar[faceIdx(p.id)]; return `<span class="face sm"><img loading="lazy" data-face="${esc(ph.id)}" src="${esc(blobUrl(ph))}" alt="${esc(nickName(p.nama))}"></span>`; }).join("")}</span>`;
+}
 function flagChips(p) { const ph = (S.jemaah[p.id]?.gambar || []).filter(x => !x.muka).length; return pflags(p).filter(f => f.k !== "fit").map(f => `<span class="fl ${f.k} ${f.auto ? "auto" : ""}" title="${f.auto ? "From rooming list" : ""}">${esc(f.s)}</span>`).join("") + (ph ? `<span class="fl cam" title="${ph} photo${ph > 1 ? "s" : ""}">${CAM}${ph}</span>` : ""); }
 function displayName(n) { return n.replace(/\s*-\s*(CWBWF|CNBNF|INFANT|STAFF ROOM|STAFF|PETUGAS|GHANDLING|DATUK|DATIN|DATO)\s*$/i, ""); }
 // "AHMAD NOOR ZAIMI BIN MOHD AMIN" -> "Ahmad Noor Zaimi": short name for the one-line room list.
@@ -2867,7 +2873,7 @@ function viewBilik() {
     return `<article class="rr s-${st}">
       <button class="rr-h" data-act="rToggle" data-id="${r.id}" aria-expanded="${isOpen}">
         <span class="rr-no ${r.bilik ? "" : "slotonly"}">${esc(r.bilik || r.slot || "—")}<small>${esc(r.jenis || "")}</small></span>
-        <span class="rr-m"><span class="rr-names">${!names.length ? "Empty" : isOpen || F.q ? names.length + (names.length > 1 ? " people" : " person") : esc(names.map(nickName).join(", "))}</span>${tags ? `<span class="rr-f">${tags}</span>` : ""}</span>
+        <span class="rr-m"><span class="rr-names">${!names.length ? "Empty" : isOpen || F.q ? names.length + (names.length > 1 ? " people" : " person") : esc(names.map(nickName).join(", "))}</span>${isOpen || F.q ? "" : facesRow(ppl)}${tags ? `<span class="rr-f">${tags}</span>` : ""}</span>
         <span class="rr-n">${names.length}</span><span class="rchev">${chev}</span>
       </button>
       ${isOpen || F.q ? `<div class="rnames">${ppl.map(p => { const t = telOf(r, p.nama), fc = ppl.some(x => faceIdx(x.id) >= 0) ? faceHtml(p) : ""; const nt = t ? `<span class="pwt">${nameBtn(p)}<a class="ptel" href="${telHref(t)}" aria-label="Call ${esc(displayName(p.nama))}">${esc(t)}</a></span>` : nameBtn(p); return fc ? `<div class="pface">${fc}<div>${nt}</div></div>` : nt; }).join("")}</div>` : ""}
